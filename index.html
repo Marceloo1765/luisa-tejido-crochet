@@ -279,9 +279,6 @@
 
       <details class="tarjeta" id="mas-detalles">
         <summary>➕ Más detalles (opcional)</summary>
-        <label for="pieza-codigo">Código</label>
-        <input id="pieza-codigo" placeholder="Se pone solo al elegir el modelo">
-        <p class="ayuda">Se genera solo. Sirve para la etiqueta de la prenda.</p>
         <label for="pieza-hilo">Hilo</label>
         <input id="pieza-hilo" placeholder="Ej. Algodón Tanguis">
         <div class="fila">
@@ -710,19 +707,10 @@ async function elegirModelo(id) {
     m.precio_min != null && m.precio_max != null && m.precio_min !== m.precio_max
       ? `En la lista de precios, ${m.nombre.toLowerCase()} va de S/ ${m.precio_min} a S/ ${m.precio_max}.`
       : m.precio_sugerido != null ? `Precio de lista: S/ ${m.precio_sugerido}.` : '';
-  $('pieza-codigo').value = await siguienteCodigo(m);
   actualizarBotonGuardar();
 }
 
-// Código automático: mismas 3 letras que las otras piezas del modelo + número siguiente
-async function siguienteCodigo(m) {
-  const { data: delModelo } = await db.from('piezas').select('codigo').eq('modelo_id', m.id).not('codigo', 'is', null).limit(1);
-  const prefijo = delModelo?.[0]?.codigo?.split('-')[0]
-    || m.nombre.normalize('NFD').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase();
-  const { data } = await db.from('piezas').select('codigo').like('codigo', prefijo + '-%');
-  const max = Math.max(0, ...(data || []).map((p) => parseInt(p.codigo.split('-')[1], 10) || 0));
-  return `${prefijo}-${String(max + 1).padStart(2, '0')}`;
-}
+// El código (ej. FAL-09) lo pone la base de datos con el trigger trg_codigo_pieza (sql/11).
 
 // Paso 2: colores
 $('chips-colores').innerHTML = COLORES.map(([n, c]) =>
@@ -756,7 +744,6 @@ $('btn-guardar-pieza').addEventListener('click', async () => {
   const num = (id) => ($(id).value === '' ? null : Number($(id).value));
   const pieza = {
     modelo_id: modeloElegido.id,
-    codigo: $('pieza-codigo').value.trim().toUpperCase() || null,
     descripcion: $('pieza-descripcion').value.trim() || null,
     precio: num('pieza-precio'),
     costo_materiales: num('pieza-costo'),
@@ -766,11 +753,12 @@ $('btn-guardar-pieza').addEventListener('click', async () => {
     estado: estadoPieza,
     fecha_terminada: estadoPieza === 'en_proceso' ? null : hoy(),
   };
-  const { error } = await db.from('piezas').insert(pieza);
+  const { data: guardada, error } = await db.from('piezas').insert(pieza).select('codigo').single();
   if (error) {
     actualizarBotonGuardar();
-    return aviso(error.message.includes('piezas_codigo_key') ? 'Ese código ya existe. Cámbialo en "Más detalles".' : mensajeError(error), 'error');
+    return aviso(mensajeError(error), 'error');
   }
+  pieza.codigo = guardada?.codigo;
   // Pantalla de confirmación
   const estados = { disponible: 'lista para vender', en_proceso: 'en proceso', reservada: 'apartada' };
   $('pieza-hecha-texto').innerHTML = `<b>${esc(pieza.codigo || '')}</b> · ${esc(modeloElegido.nombre)}` +
@@ -784,7 +772,7 @@ $('btn-guardar-pieza').addEventListener('click', async () => {
 
 function reiniciarPieza() {
   modeloElegido = null; estadoPieza = 'disponible'; coloresElegidos = [];
-  ['buscar-modelo', 'pieza-descripcion', 'pieza-precio', 'pieza-codigo', 'pieza-hilo', 'pieza-gramos', 'pieza-horas', 'pieza-costo']
+  ['buscar-modelo', 'pieza-descripcion', 'pieza-precio', 'pieza-hilo', 'pieza-gramos', 'pieza-horas', 'pieza-costo']
     .forEach((id) => ($(id).value = ''));
   $('chips-colores').querySelectorAll('.chip').forEach((c) => c.classList.remove('activo'));
   $('opciones-estado').querySelectorAll('.opcion').forEach((o) => o.classList.toggle('activo', o.dataset.valor === 'disponible'));
