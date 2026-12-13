@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · Luisa Tejido Crochet</title>
+<!--
+  Dashboard para ver en laptop o tablet. Solo LEE datos (no registra nada).
+  Usa la misma base y el mismo usuario que la app del celular.
+-->
+<style>
+  :root {
+    --fondo: #f6f2ef; --tarjeta: #ffffff; --texto: #2b2230; --suave: #75697a;
+    --borde: #e6dde3; --acento: #8a4b6f; --acento-claro: #f3e6ee; --grilla: #eee7ec;
+    --alerta: #8a5a00; --error: #b3261e; --radio: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--fondo); color: var(--texto); font-size: 15px; }
+  header {
+    background: var(--acento); color: #fff; padding: 14px 28px;
+    display: flex; align-items: center; gap: 20px; flex-wrap: wrap; position: sticky; top: 0; z-index: 5;
+  }
+  header h1 { font-size: 19px; margin: 0; font-weight: 600; flex: 1; white-space: nowrap; }
+  .filtro { display: flex; gap: 6px; flex-wrap: wrap; }
+  .filtro button, #btn-salir {
+    background: transparent; border: 1px solid #ffffff80; color: #fff; padding: 7px 12px; border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .filtro button.activo { background: #fff; color: var(--acento); border-color: #fff; font-weight: 600; }
+  main { max-width: 1280px; margin: 0 auto; padding: 24px 28px 48px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .kpi { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px 18px; }
+  .kpi b { display: block; font-size: 28px; font-variant-numeric: tabular-nums; margin-bottom: 2px; }
+  .kpi span { color: var(--suave); font-size: 14px; }
+  .kpi small { display: block; color: var(--suave); font-size: 13px; margin-top: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 18px; }
+  .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 18px 20px; min-width: 0; overflow-x: auto; }
+  .tarjeta.ancha { grid-column: 1 / -1; }
+  .tarjeta h2 { font-size: 16px; margin: 0 0 4px; font-weight: 600; }
+  .tarjeta .desc { color: var(--suave); font-size: 13px; margin: 0 0 14px; }
+  /* Barras horizontales: una sola serie, valor escrito al final */
+  .barras { display: grid; gap: 10px; }
+  .barra-fila { display: grid; grid-template-columns: 140px 1fr; align-items: center; gap: 12px; }
+  .barra-fila .etq { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pista { display: flex; align-items: center; gap: 8px; }
+  .barra { flex: none; height: 16px; background: var(--acento); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .barra-fila:hover .barra, .col:hover .colbar { filter: brightness(1.15); }
+  .val { color: var(--suave); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  /* Columnas verticales (ventas por mes) */
+  .columnas { display: flex; align-items: flex-end; gap: 10px; height: 220px; border-bottom: 1px solid var(--borde); padding-top: 22px; }
+  .col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; cursor: default; }
+  .col .val { margin-bottom: 4px; font-size: 12px; }
+  .colbar { width: 100%; max-width: 48px; background: var(--acento); border-radius: 4px 4px 0 0; }
+  .ejes { display: flex; gap: 10px; margin-top: 6px; }
+  .ejes span { flex: 1; text-align: center; color: var(--suave); font-size: 12px; min-width: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; color: var(--suave); font-weight: 600; border-bottom: 1px solid var(--borde); padding: 8px 6px; position: sticky; top: 0; background: #fff; }
+  td { border-bottom: 1px solid var(--grilla); padding: 8px 6px; }
+  .n { text-align: right; white-space: nowrap; }
+  tr:hover td { background: #faf6f9; }
+  .scroll { max-height: 420px; overflow-y: auto; }
+  .alerta { color: var(--alerta); font-weight: 600; }
+  .sub { color: var(--suave); font-size: 13px; }
+  .vacio { color: var(--suave); padding: 6px 0; }
+  #login { max-width: 380px; margin: 80px auto; }
+  label { display: block; font-size: 14px; color: var(--suave); margin: 12px 0 6px; }
+  input { width: 100%; font: inherit; padding: 11px; border: 1px solid var(--borde); border-radius: 10px; }
+  .boton { width: 100%; border: 0; border-radius: 12px; padding: 14px; font: inherit; font-weight: 600; background: var(--acento); color: #fff; margin-top: 18px; cursor: pointer; }
+  #aviso { position: fixed; right: 20px; bottom: 20px; padding: 12px 16px; border-radius: 12px; color: #fff; background: var(--error); display: none; }
+  .oculto { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📊 Luisa Tejido Crochet · Dashboard</h1>
+  <div class="filtro oculto" id="filtro">
+    <button data-periodo="mes" class="activo">Este mes</button>
+    <button data-periodo="3m">Últimos 3 meses</button>
+    <button data-periodo="anio">Este año</button>
+    <button data-periodo="todo">Todo</button>
+  </div>
+  <button id="btn-salir" class="oculto">Salir</button>
+</header>
+
+<main>
+  <div id="login" class="tarjeta oculto">
+    <h2>Iniciar sesión</h2>
+    <form id="form-login">
+      <label for="email">Correo</label><input id="email" type="email" autocomplete="username" required>
+      <label for="clave">Contraseña</label><input id="clave" type="password" autocomplete="current-password" required>
+      <button class="boton" type="submit">Entrar</button>
+    </form>
+  </div>
+
+  <div id="panel" class="oculto">
+    <div class="kpis">
+      <div class="kpi"><b id="k-total">–</b><span>vendido en el periodo</span><small id="k-total-comp"></small></div>
+      <div class="kpi"><b id="k-ventas">–</b><span>ventas</span><small id="k-ticket"></small></div>
+      <div class="kpi"><b id="k-ganancia">–</b><span>ganancia estimada</span><small>después de materiales, horas y costos fijos</small></div>
+      <div class="kpi"><b id="k-inv">–</b><span>prendas disponibles</span><small id="k-inv-valor"></small></div>
+      <div class="kpi"><b id="k-compras">–</b><span>gastado en compras</span><small>en el periodo</small></div>
+    </div>
+
+    <div class="grid">
+      <div class="tarjeta ancha">
+        <h2>Ventas por mes</h2>
+        <p class="desc">Últimos 12 meses. Pasa el mouse sobre una barra para ver el detalle.</p>
+        <div class="columnas" id="g-meses"></div>
+        <div class="ejes" id="g-meses-ejes"></div>
+      </div>
+
+      <div class="tarjeta">
+        <h2>Ventas por canal</h2>
+        <p class="desc">En el periodo elegido.</p>
+        <div class="barras" id="g-canales"></div>
+      </div>
+
+      <div class="tarjeta">
+        <h2>Lo más vendido</h2>
+        <p class="desc">Ingresos por modelo en el periodo elegido.</p>
+        <div class="barras" id="g-modelos"></div>
+      </div>
+
+      <div class="tarjeta">
+        <h2>Ferias</h2>
+        <p class="desc">Lo vendido menos el puesto y los gastos de cada feria.</p>
+        <table id="t-ferias"></table>
+      </div>
+
+      <div class="tarjeta">
+        <h2>Talleres</h2>
+        <p class="desc">Ingresos menos kit, movilidad, clase y % del local.</p>
+        <table id="t-cursos"></table>
+      </div>
+
+      <div class="tarjeta">
+        <h2>Inventario por modelo</h2>
+        <p class="desc">Prendas únicas disponibles y stock de bisutería. ⚠ = 2 o menos.</p>
+        <div class="scroll"><table id="t-stock"></table></div>
+      </div>
+
+      <div class="tarjeta">
+        <h2>Compras por proveedor</h2>
+        <p class="desc">En el periodo elegido (las compras sin fecha solo cuentan en “Todo”).</p>
+        <table id="t-compras"></table>
+      </div>
+
+      <div class="tarjeta ancha">
+        <h2>Precio y ganancia de cada prenda disponible</h2>
+        <p class="desc">Costo = materiales + horas × tarifa + costos fijos. Sugerido = costo + margen. ⚠ = precio por debajo del sugerido. Ordenado de menor a mayor ganancia.</p>
+        <div class="scroll"><table id="t-precios"></table></div>
+      </div>
+    </div>
+  </div>
+</main>
+<div id="aviso"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const db = supabase.createClient('https://dthduyhuuzzmqxxabmzd.supabase.co', 'sb_publishable_GtYVshkoMy6RZ9ZpSQnGfw_AZHU2qC0');
+
+const $ = (id) => document.getElementById(id);
+const soles = (n) => 'S/ ' + Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const solesCorto = (n) => 'S/ ' + Math.round(Number(n || 0)).toLocaleString('es-PE');
+const hoy = () => new Date().toLocaleDateString('en-CA');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const mesCorto = (ym) => MESES[Number(ym.slice(5, 7)) - 1] + ' ' + ym.slice(2, 4);
+function aviso(t) { const a = $('aviso'); a.textContent = t; a.style.display = 'block'; setTimeout(() => (a.style.display = 'none'), 5000); }
+
+// ---------------------------------------------------------------------
+// Periodo elegido -> fecha desde (AAAA-MM-DD) y el periodo anterior para comparar
+// ---------------------------------------------------------------------
+let periodo = 'mes';
+function rango(p) {
+  const d = new Date();
+  const ymd = (x) => x.toLocaleDateString('en-CA');
+  if (p === 'mes')  return { desde: ymd(new Date(d.getFullYear(), d.getMonth(), 1)),
+                              antDesde: ymd(new Date(d.getFullYear(), d.getMonth() - 1, 1)),
+                              antHasta: ymd(new Date(d.getFullYear(), d.getMonth(), 0)), etq: 'el mes pasado' };
+  if (p === '3m')   return { desde: ymd(new Date(d.getFullYear(), d.getMonth() - 2, 1)),
+                              antDesde: ymd(new Date(d.getFullYear(), d.getMonth() - 5, 1)),
+                              antHasta: ymd(new Date(d.getFullYear(), d.getMonth() - 2, 0)), etq: 'los 3 meses anteriores' };
+  if (p === 'anio') return { desde: d.getFullYear() + '-01-01',
+                              antDesde: (d.getFullYear() - 1) + '-01-01', antHasta: (d.getFullYear() - 1) + '-12-31', etq: 'el año pasado' };
+  return { desde: '0000-01-01' };
+}
+
+// ---------------------------------------------------------------------
+// Dibujo
+// ---------------------------------------------------------------------
+function barras(id, filas) {
+  const max = Math.max(...filas.map((f) => f.valor), 0);
+  $(id).innerHTML = filas.length ? filas.map((f) => `
+    <div class="barra-fila" title="${esc(f.etiqueta)}: ${esc(f.texto)}">
+      <span class="etq">${esc(f.etiqueta)}</span>
+      <span class="pista"><span class="barra" style="width:${max ? (f.valor / max) * 65 : 0}%"></span><span class="val">${esc(f.texto)}</span></span>
+    </div>`).join('') : '<p class="vacio">Sin ventas en este periodo.</p>';
+}
+
+function tabla(id, cols, filas, vacio = 'Sin datos.') {
+  $(id).innerHTML = filas.length
+    ? '<tr>' + cols.map((c) => `<th class="${c.n ? 'n' : ''}">${esc(c.t)}</th>`).join('') + '</tr>' +
+      filas.map((f) => '<tr>' + f.map((v, i) => `<td class="${cols[i].n ? 'n' : ''}">${v}</td>`).join('') + '</tr>').join('')
+    : `<tr><td class="vacio">${esc(vacio)}</td></tr>`;
+}
+
+// ---------------------------------------------------------------------
+// Datos: se leen una vez y se filtran por periodo en el navegador
+// ---------------------------------------------------------------------
+let D = null;
+async function cargar() {
+  const r = await Promise.all([
+    db.from('ventas').select('id, fecha, canal, total'),
+    db.from('detalle_venta').select('pieza_id, cantidad, precio_cobrado, ventas(fecha), modelos(nombre, costo_compra), piezas(modelos(nombre))'),
+    db.from('v_costo_piezas').select('*'),
+    db.from('v_stock_por_modelo').select('*'),
+    db.from('v_rentabilidad_ferias').select('*').order('fecha', { ascending: false }),
+    db.from('v_rentabilidad_cursos').select('*'),
+    db.from('compras').select('fecha, total, proveedores(nombre), lugar'),
+  ]);
+  const err = r.find((x) => x.error)?.error;
+  if (err) return aviso('Error: ' + err.message);
+  const [ventas, detalle, costos, stock, ferias, cursos, compras] = r.map((x) => x.data);
+  D = { ventas, detalle, costos, stock, ferias, cursos, compras, costoPorPieza: Object.fromEntries(costos.map((c) => [c.id, c])) };
+  dibujar();
+}
+
+function dibujar() {
+  if (!D) return;
+  const R = rango(periodo);
+  const enPeriodo = (f) => f && f >= R.desde;
+  const ventas = D.ventas.filter((v) => enPeriodo(v.fecha));
+  const detalle = D.detalle.filter((l) => enPeriodo(l.ventas?.fecha));
+
+  // KPIs
+  const total = ventas.reduce((s, v) => s + Number(v.total), 0);
+  $('k-total').textContent = solesCorto(total);
+  $('k-ventas').textContent = ventas.length;
+  $('k-ticket').textContent = ventas.length ? 'ticket promedio ' + soles(total / ventas.length) : '';
+  if (R.antDesde) {
+    const ant = D.ventas.filter((v) => v.fecha >= R.antDesde && v.fecha <= R.antHasta).reduce((s, v) => s + Number(v.total), 0);
+    $('k-total-comp').textContent = ant ? `${total >= ant ? '▲' : '▼'} vs. ${solesCorto(ant)} ${R.etq}` : `sin ventas ${R.etq}`;
+  } else $('k-total-comp').textContent = 'desde el inicio';
+
+  // Ganancia estimada: piezas únicas -> precio - costo total; bisutería -> (precio - costo de compra) x cantidad
+  const ganancia = detalle.reduce((s, l) => {
+    if (l.pieza_id) return s + Number(l.precio_cobrado) - Number(D.costoPorPieza[l.pieza_id]?.costo_total || 0);
+    return s + (Number(l.precio_cobrado) - Number(l.modelos?.costo_compra || 0)) * l.cantidad;
+  }, 0);
+  $('k-ganancia').textContent = solesCorto(ganancia);
+
+  const disponibles = D.costos.filter((p) => p.estado === 'disponible');
+  $('k-inv').textContent = disponibles.length;
+  $('k-inv-valor').textContent = 'valor a precio de lista ' + solesCorto(disponibles.reduce((s, p) => s + Number(p.precio || 0), 0));
+
+  const compras = D.compras.filter((c) => periodo === 'todo' || enPeriodo(c.fecha));
+  $('k-compras').textContent = solesCorto(compras.reduce((s, c) => s + Number(c.total), 0));
+
+  // Ventas por mes: últimos 12 meses en orden de calendario (no depende del filtro)
+  const d = new Date(); const meses = [];
+  for (let i = 11; i >= 0; i--) meses.push(new Date(d.getFullYear(), d.getMonth() - i, 1).toLocaleDateString('en-CA').slice(0, 7));
+  const porMes = Object.fromEntries(meses.map((m) => [m, { total: 0, n: 0 }]));
+  D.ventas.forEach((v) => { const m = v.fecha.slice(0, 7); if (porMes[m]) { porMes[m].total += Number(v.total); porMes[m].n++; } });
+  const maxMes = Math.max(...meses.map((m) => porMes[m].total), 0);
+  $('g-meses').innerHTML = meses.map((m) => `
+    <div class="col" title="${mesCorto(m)}: ${soles(porMes[m].total)} en ${porMes[m].n} ventas">
+      ${porMes[m].total ? `<span class="val">${solesCorto(porMes[m].total)}</span>` : ''}
+      <div class="colbar" style="height:${maxMes ? (porMes[m].total / maxMes) * 85 : 0}%"></div>
+    </div>`).join('');
+  $('g-meses-ejes').innerHTML = meses.map((m) => `<span>${mesCorto(m)}</span>`).join('');
+
+  // Por canal
+  const porCanal = {};
+  ventas.forEach((v) => { porCanal[v.canal] = (porCanal[v.canal] || 0) + Number(v.total); });
+  barras('g-canales', Object.entries(porCanal).sort((a, b) => b[1] - a[1])
+    .map(([c, v]) => ({ etiqueta: c[0].toUpperCase() + c.slice(1), valor: v, texto: `${soles(v)} · ${Math.round((v / total) * 100)}%` })));
+
+  // Lo más vendido
+  const porModelo = {};
+  detalle.forEach((l) => {
+    const n = l.piezas?.modelos?.nombre || l.modelos?.nombre || '—';
+    porModelo[n] ??= { u: 0, s: 0 };
+    porModelo[n].u += l.cantidad; porModelo[n].s += l.cantidad * Number(l.precio_cobrado);
+  });
+  barras('g-modelos', Object.entries(porModelo).sort((a, b) => b[1].s - a[1].s).slice(0, 10)
+    .map(([n, v]) => ({ etiqueta: n, valor: v.s, texto: `${soles(v.s)} · ${v.u} u.` })));
+
+  // Ferias (en el periodo)
+  tabla('t-ferias', [{ t: 'Feria' }, { t: 'Vendido', n: 1 }, { t: 'Puesto + gastos', n: 1 }, { t: 'Ganancia', n: 1 }],
+    D.ferias.filter((f) => enPeriodo(f.fecha)).map((f) => [
+      `${esc(f.nombre)}<div class="sub">${esc(f.fecha)} · ${f.numero_ventas} ventas</div>`, soles(f.total_vendido),
+      soles(Number(f.costo_puesto) + Number(f.otros_gastos)), soles(f.ganancia_feria)]),
+    'No hay ferias en este periodo.');
+
+  // Talleres (no dependen del filtro)
+  tabla('t-cursos', [{ t: 'Taller' }, { t: 'Alumnas', n: 1 }, { t: 'Ingresos', n: 1 }, { t: 'Costos', n: 1 }, { t: 'Ganancia', n: 1 }],
+    D.cursos.map((c) => [esc(c.nombre), c.alumnas, soles(c.ingresos), soles(c.costos), soles(c.ganancia)]),
+    'Aún no hay talleres.');
+
+  // Inventario por modelo (solo los que tienen algo disponible)
+  tabla('t-stock', [{ t: 'Modelo' }, { t: 'Tipo' }, { t: 'Disponibles', n: 1 }, { t: 'Vendidas', n: 1 }],
+    D.stock.filter((m) => m.disponibles > 0 || m.vendidas > 0)
+      .sort((a, b) => a.categoria.localeCompare(b.categoria) || a.modelo.localeCompare(b.modelo))
+      .map((m) => [
+        `${esc(m.modelo)}<div class="sub">${esc(m.categoria)}</div>`,
+        m.tipo_inventario === 'por_cantidad' ? 'Por cantidad' : 'Pieza única',
+        (m.disponibles <= 2 ? '<span class="alerta" title="Quedan pocas">⚠ </span>' : '') + m.disponibles,
+        m.tipo_inventario === 'por_cantidad' ? '–' : m.vendidas]));
+
+  // Compras por proveedor
+  const porProv = {};
+  compras.forEach((c) => { const n = c.proveedores?.nombre || (c.lugar ? c.lugar + ' (varios)' : 'Sin proveedor'); porProv[n] = (porProv[n] || 0) + Number(c.total); });
+  tabla('t-compras', [{ t: 'Proveedor' }, { t: 'Total', n: 1 }],
+    Object.entries(porProv).sort((a, b) => b[1] - a[1]).map(([n, v]) => [esc(n), soles(v)]), 'No hay compras en este periodo.');
+
+  // Precios y ganancia de cada prenda disponible
+  tabla('t-precios',
+    [{ t: 'Código' }, { t: 'Prenda' }, { t: 'Costo', n: 1 }, { t: 'Sugerido', n: 1 }, { t: 'Precio', n: 1 }, { t: 'Ganancia', n: 1 }],
+    D.costos.filter((p) => p.estado !== 'vendida')
+      .sort((a, b) => (a.ganancia_si_se_vende ?? -1e9) - (b.ganancia_si_se_vende ?? -1e9))
+      .map((p) => [
+        esc(p.codigo || ''), `${esc(p.modelo)} <span class="sub">${esc(p.descripcion || '')}</span>`,
+        soles(p.costo_total), soles(p.precio_sugerido),
+        p.precio == null ? '<span class="alerta">sin precio</span>'
+          : (Number(p.precio) < Number(p.precio_sugerido) ? '<span class="alerta" title="Por debajo del sugerido">⚠ </span>' : '') + soles(p.precio),
+        p.ganancia_si_se_vende == null ? '–' : soles(p.ganancia_si_se_vende)]));
+}
+
+// ---------------------------------------------------------------------
+// Sesión y filtro
+// ---------------------------------------------------------------------
+async function iniciar() {
+  const { data } = await db.auth.getSession();
+  const ok = !!data.session;
+  $('login').classList.toggle('oculto', ok);
+  $('panel').classList.toggle('oculto', !ok);
+  $('filtro').classList.toggle('oculto', !ok);
+  $('btn-salir').classList.toggle('oculto', !ok);
+  if (ok) cargar();
+}
+$('form-login').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const { error } = await db.auth.signInWithPassword({ email: $('email').value.trim(), password: $('clave').value });
+  if (error) return aviso(error.message.includes('Invalid login') ? 'Correo o contraseña incorrectos.' : error.message);
+  iniciar();
+});
+$('btn-salir').addEventListener('click', async () => { await db.auth.signOut(); iniciar(); });
+$('filtro').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  periodo = b.dataset.periodo;
+  document.querySelectorAll('#filtro button').forEach((x) => x.classList.toggle('activo', x === b));
+  dibujar();
+});
+iniciar();
+</script>
+</body>
+</html>

@@ -79,20 +79,6 @@
   .resumen div { background: var(--acento-claro); border-radius: 12px; padding: 12px; }
   .resumen b { display: block; font-size: 24px; }
   .resumen span { font-size: 14px; color: var(--suave); }
-  /* Reportes: barras horizontales de una sola serie (un color, valor al final de cada barra) */
-  .barras { display: grid; gap: 10px; margin-top: 4px; }
-  .barra-fila { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 10px; font-size: 15px; }
-  .barra-fila .etq { color: var(--texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .barra-pista { display: flex; align-items: center; gap: 8px; }
-  .barra { height: 14px; background: var(--acento); border-radius: 0 4px 4px 0; min-width: 2px; }
-  .barra-pista .val { font-size: 14px; color: var(--suave); white-space: nowrap; font-variant-numeric: tabular-nums; }
-  table.rep { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-  table.rep th { text-align: left; color: var(--suave); font-weight: 600; border-bottom: 1px solid var(--borde); padding: 6px 4px; }
-  table.rep td { border-bottom: 1px solid var(--borde); padding: 8px 4px; }
-  table.rep td.n, table.rep th.n { text-align: right; white-space: nowrap; }
-  .alerta { color: #8a5a00; font-weight: 600; }
-  .sub { font-size: 13px; color: var(--suave); }
-  .nota { font-size: 13px; color: var(--suave); margin: 10px 0 0; }
 </style>
 </head>
 <body>
@@ -243,54 +229,12 @@
       <ul class="lista" id="hoy-lista" style="max-height:none"></ul>
     </div>
   </section>
-  <!-- ============ REPORTES ============ -->
-  <section id="vista-reportes" class="oculto">
-    <div class="tarjeta">
-      <h2>Este mes</h2>
-      <div class="resumen">
-        <div><b id="rep-mes-total">S/ 0</b><span id="rep-mes-comp">vendido</span></div>
-        <div><b id="rep-mes-ventas">0</b><span>ventas</span></div>
-        <div><b id="rep-inv-piezas">0</b><span>prendas disponibles</span></div>
-        <div><b id="rep-inv-valor">S/ 0</b><span>valor del inventario</span></div>
-      </div>
-    </div>
-    <div class="tarjeta">
-      <h2>Ventas por mes</h2>
-      <div class="barras" id="rep-meses"></div>
-    </div>
-    <div class="tarjeta">
-      <h2>Ventas por canal (total)</h2>
-      <div class="barras" id="rep-canales"></div>
-    </div>
-    <div class="tarjeta">
-      <h2>Lo más vendido (por modelo)</h2>
-      <div class="barras" id="rep-modelos"></div>
-    </div>
-    <div class="tarjeta">
-      <h2>Prendas que dejan poca ganancia</h2>
-      <table class="rep" id="rep-ganancia"></table>
-      <p class="nota">Ganancia = precio − costo (materiales + horas × tarifa + costos fijos). ⚠ = precio por debajo del sugerido por la fórmula (costo + margen).</p>
-    </div>
-    <div class="tarjeta">
-      <h2>Bisutería con poco stock</h2>
-      <table class="rep" id="rep-stock"></table>
-    </div>
-    <div class="tarjeta">
-      <h2>Ferias</h2>
-      <table class="rep" id="rep-ferias"></table>
-    </div>
-    <div class="tarjeta">
-      <h2>Talleres</h2>
-      <table class="rep" id="rep-cursos"></table>
-    </div>
-  </section>
 </main>
 
 <nav id="menu" class="oculto">
   <button data-vista="venta" class="activo">💰 Venta</button>
   <button data-vista="pieza">🧶 Pieza</button>
   <button data-vista="hoy">📋 Hoy</button>
-  <button data-vista="reportes">📊 Reportes</button>
 </nav>
 
 <div id="aviso"></div>
@@ -373,7 +317,7 @@ async function mostrarSegunSesion() {
     irA('venta');
     await cargarTodo();
   } else {
-    ['venta', 'pieza', 'hoy', 'reportes'].forEach((v) => $('vista-' + v).classList.add('oculto'));
+    ['venta', 'pieza', 'hoy'].forEach((v) => $('vista-' + v).classList.add('oculto'));
   }
 }
 
@@ -396,10 +340,9 @@ $('btn-salir').addEventListener('click', async () => {
 // Navegación entre pestañas
 // ---------------------------------------------------------------------
 function irA(vista) {
-  ['venta', 'pieza', 'hoy', 'reportes'].forEach((v) => $('vista-' + v).classList.toggle('oculto', v !== vista));
+  ['venta', 'pieza', 'hoy'].forEach((v) => $('vista-' + v).classList.toggle('oculto', v !== vista));
   document.querySelectorAll('#menu button').forEach((b) => b.classList.toggle('activo', b.dataset.vista === vista));
   if (vista === 'hoy') cargarHoy();
-  if (vista === 'reportes') cargarReportes();
   window.scrollTo(0, 0);
 }
 $('menu').addEventListener('click', (e) => {
@@ -674,119 +617,6 @@ async function cargarHoy() {
         <div class="sub">${esc(v.canal)} · ${esc(v.metodo_pago || '')}${v.clientes ? ' · ' + esc(v.clientes.nombre) : ''}</div></div>
         <b>${soles(v.total)}</b></li>`).join('')
     : '<li class="vacio">Aún no hay ventas hoy.</li>';
-}
-
-// ---------------------------------------------------------------------
-// Reportes: leen las vistas de la base (v_...) y las dibujan
-// ---------------------------------------------------------------------
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const nombreMes = (iso) => MESES[Number(iso.slice(5, 7)) - 1] + ' ' + iso.slice(2, 4);   // '2026-10-01' -> 'oct 26'
-
-// Dibuja barras horizontales. filas = [{ etiqueta, valor, texto }]
-function barras(id, filas) {
-  const max = Math.max(...filas.map((f) => f.valor), 0);
-  $(id).innerHTML = filas.length
-    ? filas.map((f) => `
-        <div class="barra-fila" title="${esc(f.etiqueta)}: ${esc(f.texto)}">
-          <span class="etq">${esc(f.etiqueta)}</span>
-          <span class="barra-pista">
-            <span class="barra" style="width:${max ? (f.valor / max) * 75 : 0}%"></span>
-            <span class="val">${esc(f.texto)}</span>
-          </span>
-        </div>`).join('')
-    : '<p class="vacio">Todavía no hay datos.</p>';
-}
-
-function tabla(id, columnas, filas, vacio = 'Todavía no hay datos.') {
-  $(id).innerHTML = filas.length
-    ? '<tr>' + columnas.map((c) => `<th class="${c.n ? 'n' : ''}">${esc(c.t)}</th>`).join('') + '</tr>' +
-      filas.map((f) => '<tr>' + f.map((v, i) => `<td class="${columnas[i].n ? 'n' : ''}">${v}</td>`).join('') + '</tr>').join('')
-    : `<tr><td class="vacio">${esc(vacio)}</td></tr>`;
-}
-
-async function cargarReportes() {
-  const [mensual, stock, costos, ferias, cursos, detalle] = await Promise.all([
-    db.from('v_ventas_mensuales').select('*'),
-    db.from('v_stock_por_modelo').select('*'),
-    db.from('v_costo_piezas').select('*').in('estado', ['disponible', 'reservada']),
-    db.from('v_rentabilidad_ferias').select('*').order('fecha', { ascending: false }).limit(8),
-    db.from('v_rentabilidad_cursos').select('*'),
-    db.from('detalle_venta').select('cantidad, precio_cobrado, modelos(nombre), piezas(modelos(nombre))'),
-  ]);
-  const error = [mensual, stock, costos, ferias, cursos, detalle].find((r) => r.error)?.error;
-  if (error) return aviso(mensajeError(error), 'error');
-
-  // --- Este mes vs. mes anterior
-  const porMes = {};
-  mensual.data.forEach((r) => {
-    porMes[r.mes] ??= { total: 0, ventas: 0 };
-    porMes[r.mes].total += Number(r.total_vendido);
-    porMes[r.mes].ventas += Number(r.numero_ventas);
-  });
-  const mesActual = hoy().slice(0, 7) + '-01';
-  const d = new Date(Number(mesActual.slice(0, 4)), Number(mesActual.slice(5, 7)) - 2, 1);
-  const mesAnterior = d.toLocaleDateString('en-CA').slice(0, 7) + '-01';
-  const actual = porMes[mesActual] || { total: 0, ventas: 0 };
-  const anterior = porMes[mesAnterior] || { total: 0, ventas: 0 };
-  $('rep-mes-total').textContent = soles(actual.total);
-  $('rep-mes-ventas').textContent = actual.ventas;
-  $('rep-mes-comp').textContent = anterior.total
-    ? `vendido (${actual.total >= anterior.total ? '▲' : '▼'} vs. ${soles(anterior.total)} el mes pasado)`
-    : 'vendido';
-
-  // --- Inventario de prendas únicas
-  $('rep-inv-piezas').textContent = costos.data.filter((p) => p.estado === 'disponible').length;
-  $('rep-inv-valor').textContent = soles(costos.data.reduce((s, p) => s + Number(p.precio || 0), 0));
-
-  // --- Ventas por mes (últimos 6 meses, en orden de calendario)
-  barras('rep-meses', Object.keys(porMes).sort().slice(-6)
-    .map((m) => ({ etiqueta: nombreMes(m), valor: porMes[m].total, texto: `${soles(porMes[m].total)} · ${porMes[m].ventas} ventas` })));
-
-  // --- Por canal (de mayor a menor)
-  const porCanal = {};
-  mensual.data.forEach((r) => { porCanal[r.canal] = (porCanal[r.canal] || 0) + Number(r.total_vendido); });
-  barras('rep-canales', Object.entries(porCanal).sort((a, b) => b[1] - a[1])
-    .map(([c, v]) => ({ etiqueta: c[0].toUpperCase() + c.slice(1), valor: v, texto: soles(v) })));
-
-  // --- Modelos más vendidos (unidades), top 8
-  const porModelo = {};
-  detalle.data.forEach((l) => {
-    const nombre = l.piezas?.modelos?.nombre || l.modelos?.nombre || '—';
-    porModelo[nombre] ??= { unidades: 0, ingresos: 0 };
-    porModelo[nombre].unidades += l.cantidad;
-    porModelo[nombre].ingresos += l.cantidad * Number(l.precio_cobrado);
-  });
-  barras('rep-modelos', Object.entries(porModelo).sort((a, b) => b[1].ingresos - a[1].ingresos).slice(0, 8)
-    .map(([n, v]) => ({ etiqueta: n, valor: v.ingresos, texto: `${soles(v.ingresos)} · ${v.unidades} u.` })));
-
-  // --- Prendas con menos ganancia (las 8 más bajas que tienen precio)
-  tabla('rep-ganancia',
-    [{ t: 'Prenda' }, { t: 'Precio', n: 1 }, { t: 'Costo', n: 1 }, { t: 'Ganancia', n: 1 }],
-    costos.data.filter((p) => p.precio != null)
-      .sort((a, b) => a.ganancia_si_se_vende - b.ganancia_si_se_vende).slice(0, 8)
-      .map((p) => [
-        `${esc(p.codigo || '')} ${esc(p.modelo)}<div class="sub">${esc(p.descripcion || '')}</div>`,
-        (Number(p.precio) < Number(p.precio_sugerido) ? '<span class="alerta" title="Por debajo del precio sugerido">⚠ </span>' : '') + soles(p.precio),
-        soles(p.costo_total),
-        soles(p.ganancia_si_se_vende),
-      ]));
-
-  // --- Bisutería con stock bajo (2 o menos)
-  tabla('rep-stock', [{ t: 'Producto' }, { t: 'Quedan', n: 1 }],
-    stock.data.filter((m) => m.tipo_inventario === 'por_cantidad' && m.disponibles <= 2)
-      .sort((a, b) => a.disponibles - b.disponibles)
-      .map((m) => [esc(m.modelo), (m.disponibles === 0 ? '<span class="alerta">⚠ </span>' : '') + m.disponibles]),
-    'Todo con stock suficiente.');
-
-  // --- Ferias
-  tabla('rep-ferias', [{ t: 'Feria' }, { t: 'Vendido', n: 1 }, { t: 'Ganancia', n: 1 }],
-    ferias.data.map((f) => [`${esc(f.nombre)}<div class="sub">${esc(f.fecha)}</div>`, soles(f.total_vendido), soles(f.ganancia_feria)]),
-    'Aún no hay ferias registradas.');
-
-  // --- Talleres
-  tabla('rep-cursos', [{ t: 'Taller' }, { t: 'Alumnas', n: 1 }, { t: 'Ganancia', n: 1 }],
-    cursos.data.map((c) => [esc(c.nombre), c.alumnas, soles(c.ganancia)]),
-    'Aún no hay talleres registrados.');
 }
 
 // Arranque
