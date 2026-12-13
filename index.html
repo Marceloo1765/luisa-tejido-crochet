@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8a4b6f">
+<title>Ventas · Luisa Tejido Crochet</title>
+<!--
+  Formulario de ventas para Luisa Tejido Crochet.
+  Un solo archivo: HTML (estructura) + CSS (estilo) + JavaScript (lógica).
+  Se conecta a Supabase con la clave PUBLICABLE: esa clave puede verse sin
+  problema, porque los datos están protegidos por RLS (solo usuarios con
+  sesión iniciada pueden leer o escribir).
+-->
+<style>
+  :root {
+    --fondo: #faf6f2; --tarjeta: #ffffff; --texto: #2b2230; --suave: #75697a;
+    --borde: #e6dde3; --acento: #8a4b6f; --acento-claro: #f3e6ee;
+    --ok: #2e7d4f; --error: #b3261e; --radio: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--fondo); color: var(--texto); font-size: 17px;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  header {
+    position: sticky; top: 0; z-index: 5; background: var(--acento); color: #fff;
+    padding: 14px 16px; display: flex; align-items: center; justify-content: space-between;
+  }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  header button { background: transparent; border: 1px solid #ffffff80; color: #fff; padding: 6px 10px; border-radius: 10px; font-size: 14px; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px; }
+  .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px; margin-bottom: 14px; }
+  .tarjeta h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); margin: 0 0 12px; font-weight: 600; }
+  label { display: block; font-size: 14px; color: var(--suave); margin: 10px 0 6px; }
+  input, select, textarea {
+    width: 100%; font: inherit; padding: 12px; border: 1px solid var(--borde); border-radius: 10px; background: #fff; color: var(--texto);
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--acento); border-color: transparent; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 1px solid var(--borde); background: #fff; border-radius: 999px; padding: 10px 16px; font: inherit; font-size: 16px; color: var(--texto);
+  }
+  .chip.activo { background: var(--acento); border-color: var(--acento); color: #fff; }
+  .boton { width: 100%; border: 0; border-radius: 12px; padding: 16px; font: inherit; font-weight: 600; background: var(--acento); color: #fff; }
+  .boton:disabled { opacity: .5; }
+  .boton.secundario { background: var(--acento-claro); color: var(--acento); }
+  .link { background: none; border: 0; color: var(--acento); font: inherit; font-size: 15px; padding: 8px 0; text-decoration: underline; }
+  .fila { display: flex; gap: 10px; align-items: center; }
+  .fila > * { flex: 1; }
+  .lista { list-style: none; margin: 8px 0 0; padding: 0; max-height: 280px; overflow-y: auto; border-radius: 10px; }
+  .lista li {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 12px; border: 1px solid var(--borde); border-radius: 10px; margin-bottom: 6px; background: #fff;
+  }
+  .lista li button { flex: none; }
+  .lista .sub { font-size: 14px; color: var(--suave); }
+  .agregar { border: 0; background: var(--acento-claro); color: var(--acento); border-radius: 10px; padding: 8px 12px; font: inherit; font-weight: 600; }
+  .quitar { border: 0; background: none; color: var(--error); font-size: 22px; padding: 0 6px; }
+  .precio { width: 88px; flex: none; text-align: right; }
+  .cant { width: 60px; flex: none; text-align: center; }
+  .total { display: flex; justify-content: space-between; font-size: 22px; font-weight: 700; margin-top: 12px; }
+  .vacio { color: var(--suave); font-size: 15px; padding: 6px 0; }
+  nav {
+    position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--borde);
+    display: flex; padding-bottom: env(safe-area-inset-bottom); z-index: 5;
+  }
+  nav button { flex: 1; border: 0; background: none; font: inherit; font-size: 15px; padding: 14px 4px; color: var(--suave); }
+  nav button.activo { color: var(--acento); font-weight: 700; box-shadow: inset 0 3px 0 var(--acento); }
+  #aviso {
+    position: fixed; left: 16px; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 10;
+    padding: 14px 16px; border-radius: 12px; color: #fff; font-weight: 600; display: none; text-align: center;
+  }
+  #aviso.ok { background: var(--ok); display: block; }
+  #aviso.error { background: var(--error); display: block; }
+  .oculto { display: none !important; }
+  .resumen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .resumen div { background: var(--acento-claro); border-radius: 12px; padding: 12px; }
+  .resumen b { display: block; font-size: 24px; }
+  .resumen span { font-size: 14px; color: var(--suave); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🧶 Luisa Tejido Crochet</h1>
+  <button id="btn-salir" class="oculto">Salir</button>
+</header>
+
+<main>
+  <!-- ============ INICIO DE SESIÓN ============ -->
+  <section id="vista-login" class="oculto">
+    <div class="tarjeta">
+      <h2>Iniciar sesión</h2>
+      <form id="form-login">
+        <label for="login-email">Correo</label>
+        <input id="login-email" type="email" autocomplete="username" required>
+        <label for="login-clave">Contraseña</label>
+        <input id="login-clave" type="password" autocomplete="current-password" required>
+        <div style="height:16px"></div>
+        <button class="boton" type="submit">Entrar</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ NUEVA VENTA ============ -->
+  <section id="vista-venta" class="oculto">
+    <div class="tarjeta">
+      <h2>¿Dónde se vendió?</h2>
+      <div class="chips" id="chips-canal">
+        <button type="button" class="chip" data-valor="feria">Feria</button>
+        <button type="button" class="chip" data-valor="showroom">Showroom</button>
+        <button type="button" class="chip" data-valor="instagram">Instagram</button>
+        <button type="button" class="chip" data-valor="facebook">Facebook</button>
+        <button type="button" class="chip" data-valor="whatsapp">WhatsApp</button>
+        <button type="button" class="chip" data-valor="otro">Otro</button>
+      </div>
+
+      <div id="bloque-feria" class="oculto">
+        <label for="sel-feria">Feria</label>
+        <select id="sel-feria"></select>
+        <button type="button" class="link" id="btn-nueva-feria">+ Es una feria nueva</button>
+        <div id="form-feria" class="oculto">
+          <label for="feria-nombre">Nombre de la feria</label>
+          <input id="feria-nombre" placeholder="Ej. Feria Navideña">
+          <div class="fila">
+            <div><label for="feria-lugar">Lugar</label><input id="feria-lugar" placeholder="Distrito"></div>
+            <div><label for="feria-costo">Costo del puesto (S/)</label><input id="feria-costo" type="number" inputmode="decimal" min="0" value="0"></div>
+          </div>
+          <div style="height:10px"></div>
+          <button type="button" class="boton secundario" id="btn-guardar-feria">Guardar feria</button>
+        </div>
+      </div>
+
+      <label for="venta-fecha">Fecha</label>
+      <input id="venta-fecha" type="date">
+    </div>
+
+    <div class="tarjeta">
+      <h2>Productos vendidos</h2>
+      <ul class="lista" id="carrito"></ul>
+      <p class="vacio" id="carrito-vacio">Todavía no agregas piezas.</p>
+      <label for="buscar-pieza">Buscar por código, modelo o color</label>
+      <input id="buscar-pieza" type="search" placeholder="Ej. falda, fucsia, TOP-02, collar">
+      <ul class="lista" id="resultados-piezas"></ul>
+    </div>
+
+    <div class="tarjeta">
+      <h2>Clienta (opcional)</h2>
+      <input id="buscar-cliente" type="search" placeholder="Buscar por nombre" autocomplete="off">
+      <ul class="lista" id="resultados-clientes"></ul>
+      <p class="vacio" id="cliente-elegida"></p>
+      <button type="button" class="link" id="btn-nueva-cliente">+ Es una clienta nueva</button>
+      <div id="form-cliente" class="oculto">
+        <label for="cliente-nombre">Nombre</label>
+        <input id="cliente-nombre">
+        <label for="cliente-contacto">Teléfono o @instagram</label>
+        <input id="cliente-contacto">
+      </div>
+    </div>
+
+    <div class="tarjeta">
+      <h2>Pago</h2>
+      <div class="chips" id="chips-pago">
+        <button type="button" class="chip activo" data-valor="efectivo">Efectivo</button>
+        <button type="button" class="chip" data-valor="yape">Yape</button>
+        <button type="button" class="chip" data-valor="plin">Plin</button>
+        <button type="button" class="chip" data-valor="transferencia">Transferencia</button>
+        <button type="button" class="chip" data-valor="tarjeta">Tarjeta</button>
+      </div>
+      <label for="venta-descuento">Descuento (S/)</label>
+      <input id="venta-descuento" type="number" inputmode="decimal" min="0" value="0">
+      <label for="venta-estado">Estado</label>
+      <select id="venta-estado">
+        <option value="pagada">Pagada</option>
+        <option value="pendiente">Pendiente de pago</option>
+        <option value="entregada">Pagada y entregada</option>
+      </select>
+      <label for="venta-notas">Notas</label>
+      <input id="venta-notas" placeholder="Opcional">
+      <div class="total"><span>Total</span><span id="venta-total">S/ 0.00</span></div>
+    </div>
+
+    <button class="boton" id="btn-guardar-venta" disabled>Guardar venta</button>
+  </section>
+
+  <!-- ============ NUEVA PIEZA ============ -->
+  <section id="vista-pieza" class="oculto">
+    <div class="tarjeta">
+      <h2>Nueva pieza tejida</h2>
+      <form id="form-pieza">
+        <label for="pieza-modelo">Modelo</label>
+        <select id="pieza-modelo" required></select>
+        <label for="pieza-descripcion">Descripción (colores, detalles)</label>
+        <input id="pieza-descripcion" placeholder="Ej. azul con borde blanco">
+        <div class="fila">
+          <div><label for="pieza-precio">Precio (S/)</label><input id="pieza-precio" type="number" inputmode="decimal" min="0" required></div>
+          <div><label for="pieza-costo">Costo materiales (S/)</label><input id="pieza-costo" type="number" inputmode="decimal" min="0"></div>
+        </div>
+        <label for="pieza-hilo">Hilo (opcional)</label>
+        <input id="pieza-hilo" placeholder="Ej. Algodón Tanguis">
+        <div class="fila">
+          <div><label for="pieza-gramos">Peso (gramos)</label><input id="pieza-gramos" type="number" inputmode="decimal" min="0"></div>
+          <div><label for="pieza-horas">Horas de trabajo</label><input id="pieza-horas" type="number" inputmode="decimal" min="0"></div>
+        </div>
+        <label for="pieza-codigo">Código (opcional)</label>
+        <input id="pieza-codigo" placeholder="Ej. FAL-09">
+        <label for="pieza-estado">Estado</label>
+        <select id="pieza-estado">
+          <option value="disponible">Terminada, disponible</option>
+          <option value="en_proceso">Todavía la estoy tejiendo</option>
+          <option value="reservada">Reservada para alguien</option>
+        </select>
+        <div style="height:16px"></div>
+        <button class="boton" type="submit">Guardar pieza</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ RESUMEN DE HOY ============ -->
+  <section id="vista-hoy" class="oculto">
+    <div class="tarjeta">
+      <h2>Ventas de hoy</h2>
+      <div class="resumen">
+        <div><b id="hoy-total">S/ 0</b><span>vendido</span></div>
+        <div><b id="hoy-cantidad">0</b><span>ventas</span></div>
+      </div>
+      <ul class="lista" id="hoy-lista" style="max-height:none"></ul>
+    </div>
+  </section>
+</main>
+
+<nav id="menu" class="oculto">
+  <button data-vista="venta" class="activo">💰 Venta</button>
+  <button data-vista="pieza">🧶 Nueva pieza</button>
+  <button data-vista="hoy">📋 Hoy</button>
+</nav>
+
+<div id="aviso"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ---------------------------------------------------------------------
+// Conexión a Supabase
+// ---------------------------------------------------------------------
+const SUPABASE_URL = 'https://dthduyhuuzzmqxxabmzd.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_GtYVshkoMy6RZ9ZpSQnGfw_AZHU2qC0'; // clave publicable: puede ser pública
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ---------------------------------------------------------------------
+// Utilidades
+// ---------------------------------------------------------------------
+const $ = (id) => document.getElementById(id);
+const soles = (n) => 'S/ ' + Number(n || 0).toFixed(2);
+// Fecha de hoy en la hora local del celular (no en UTC), formato AAAA-MM-DD.
+const hoy = () => new Date().toLocaleDateString('en-CA');
+
+function aviso(texto, tipo = 'ok') {
+  const el = $('aviso');
+  el.textContent = texto;
+  el.className = tipo;
+  clearTimeout(aviso.t);
+  aviso.t = setTimeout(() => (el.className = ''), tipo === 'ok' ? 2500 : 5000);
+}
+
+// Escapa texto antes de ponerlo en el HTML (evita que un nombre raro rompa la página).
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function mensajeError(error) {
+  const m = error?.message || String(error);
+  if (m.includes('en proceso')) return 'Esa pieza todavía está en proceso.';
+  if (m.includes('detalle_venta_pieza_id_key')) return 'Una de las piezas ya fue vendida.';
+  if (m.includes('stock suficiente')) return m.replace(/^.*?(No hay)/, '$1');
+  if (m.includes('Invalid login')) return 'Correo o contraseña incorrectos.';
+  return 'Error: ' + m;
+}
+
+// Botones tipo "chip": solo uno activo a la vez dentro de un grupo.
+function chips(contenedorId, alCambiar) {
+  const cont = $(contenedorId);
+  cont.addEventListener('click', (e) => {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    cont.querySelectorAll('.chip').forEach((c) => c.classList.toggle('activo', c === b));
+    alCambiar?.(b.dataset.valor);
+  });
+  return () => cont.querySelector('.chip.activo')?.dataset.valor || null;
+}
+
+// ---------------------------------------------------------------------
+// Estado de la venta en curso
+// ---------------------------------------------------------------------
+let piezasDisponibles = [];   // lo que se puede vender: piezas únicas y productos por cantidad (bisutería)
+let clientes = [];
+let carrito = [];             // [{ clave, tipo, id, codigo, modelo, descripcion, precio, cantidad, stock }]
+let clienteElegida = null;    // { id, nombre }
+
+const canalActual = chips('chips-canal', (canal) => {
+  $('bloque-feria').classList.toggle('oculto', canal !== 'feria');
+  validar();
+});
+const pagoActual = chips('chips-pago');
+
+// ---------------------------------------------------------------------
+// Sesión
+// ---------------------------------------------------------------------
+async function mostrarSegunSesion() {
+  const { data } = await db.auth.getSession();
+  const conSesion = !!data.session;
+  $('vista-login').classList.toggle('oculto', conSesion);
+  $('menu').classList.toggle('oculto', !conSesion);
+  $('btn-salir').classList.toggle('oculto', !conSesion);
+  if (conSesion) {
+    irA('venta');
+    await cargarTodo();
+  } else {
+    ['venta', 'pieza', 'hoy'].forEach((v) => $('vista-' + v).classList.add('oculto'));
+  }
+}
+
+$('form-login').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const { error } = await db.auth.signInWithPassword({
+    email: $('login-email').value.trim(),
+    password: $('login-clave').value,
+  });
+  if (error) return aviso(mensajeError(error), 'error');
+  mostrarSegunSesion();
+});
+
+$('btn-salir').addEventListener('click', async () => {
+  await db.auth.signOut();
+  mostrarSegunSesion();
+});
+
+// ---------------------------------------------------------------------
+// Navegación entre pestañas
+// ---------------------------------------------------------------------
+function irA(vista) {
+  ['venta', 'pieza', 'hoy'].forEach((v) => $('vista-' + v).classList.toggle('oculto', v !== vista));
+  document.querySelectorAll('#menu button').forEach((b) => b.classList.toggle('activo', b.dataset.vista === vista));
+  if (vista === 'hoy') cargarHoy();
+  window.scrollTo(0, 0);
+}
+$('menu').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b) irA(b.dataset.vista);
+});
+
+// ---------------------------------------------------------------------
+// Cargar datos desde la base
+// ---------------------------------------------------------------------
+async function cargarTodo() {
+  $('venta-fecha').value = hoy();
+  await Promise.all([cargarFerias(), cargarPiezas(), cargarClientes(), cargarModelos()]);
+}
+
+async function cargarFerias(elegirId) {
+  const { data, error } = await db.from('ferias').select('id, nombre, lugar, fecha').order('fecha', { ascending: false }).limit(30);
+  if (error) return aviso(mensajeError(error), 'error');
+  const sel = $('sel-feria');
+  sel.innerHTML = '<option value="">— Elige la feria —</option>' +
+    data.map((f) => `<option value="${f.id}">${esc(f.fecha)} · ${esc(f.nombre)}${f.lugar ? ' (' + esc(f.lugar) + ')' : ''}</option>`).join('');
+  // Si hay una feria con la fecha de hoy, se elige sola.
+  const deHoy = data.find((f) => f.fecha === hoy());
+  sel.value = elegirId || (deHoy ? deHoy.id : '');
+}
+
+async function cargarPiezas() {
+  // Dos consultas a la vez: piezas únicas disponibles y productos por cantidad con stock.
+  const [piezas, porCantidad] = await Promise.all([
+    db.from('piezas').select('id, codigo, descripcion, precio, estado, modelos(nombre)')
+      .in('estado', ['disponible', 'reservada']).order('codigo'),
+    db.from('modelos').select('id, nombre, precio_sugerido, stock')
+      .eq('tipo_inventario', 'por_cantidad').gt('stock', 0).order('nombre'),
+  ]);
+  const error = piezas.error || porCantidad.error;
+  if (error) return aviso(mensajeError(error), 'error');
+  piezasDisponibles = [
+    ...piezas.data.map((p) => ({ clave: 'p' + p.id, tipo: 'pieza', id: p.id, codigo: p.codigo, descripcion: p.descripcion,
+                                  precio: p.precio, estado: p.estado, modelo: p.modelos?.nombre || '' })),
+    ...porCantidad.data.map((m) => ({ clave: 'm' + m.id, tipo: 'modelo', id: m.id, codigo: '', descripcion: 'Quedan ' + m.stock,
+                                      precio: m.precio_sugerido, stock: m.stock, modelo: m.nombre })),
+  ];
+  mostrarResultadosPiezas();
+}
+
+async function cargarClientes() {
+  const { data, error } = await db.from('clientes').select('id, nombre, telefono, instagram').order('nombre');
+  if (error) return aviso(mensajeError(error), 'error');
+  clientes = data;
+}
+
+async function cargarModelos() {
+  const { data, error } = await db.from('modelos').select('id, nombre, precio_sugerido, costo_estimado')
+    .eq('activo', true).eq('tipo_inventario', 'pieza_unica').order('nombre');
+  if (error) return aviso(mensajeError(error), 'error');
+  const sel = $('pieza-modelo');
+  sel.innerHTML = '<option value="">— Elige el modelo —</option>' +
+    data.map((m) => `<option value="${m.id}" data-precio="${m.precio_sugerido ?? ''}" data-costo="${m.costo_estimado ?? ''}">${esc(m.nombre)}</option>`).join('');
+}
+
+// ---------------------------------------------------------------------
+// Piezas: buscar y agregar al carrito
+// ---------------------------------------------------------------------
+function mostrarResultadosPiezas() {
+  const q = $('buscar-pieza').value.trim().toLowerCase();
+  const enCarrito = new Set(carrito.map((p) => p.clave));
+  const lista = piezasDisponibles
+    .filter((p) => !enCarrito.has(p.clave))
+    .filter((p) => !q || [p.codigo, p.modelo, p.descripcion].join(' ').toLowerCase().includes(q))
+    .slice(0, 30);
+  $('resultados-piezas').innerHTML = lista.length
+    ? lista.map((p) => `
+        <li>
+          <div><div>${esc(p.modelo)} ${p.codigo ? '· ' + esc(p.codigo) : ''}</div>
+               <div class="sub">${esc(p.descripcion || '')}${p.estado === 'reservada' ? ' · reservada' : ''} · ${soles(p.precio)}</div></div>
+          <button type="button" class="agregar" data-clave="${p.clave}">Agregar</button>
+        </li>`).join('')
+    : '<li class="vacio">No hay productos que coincidan.</li>';
+}
+$('buscar-pieza').addEventListener('input', mostrarResultadosPiezas);
+
+$('resultados-piezas').addEventListener('click', (e) => {
+  const b = e.target.closest('.agregar');
+  if (!b) return;
+  const p = piezasDisponibles.find((x) => x.clave === b.dataset.clave);
+  carrito.push({ ...p, precio: Number(p.precio || 0), cantidad: 1 });
+  $('buscar-pieza').value = '';
+  mostrarCarrito();
+  mostrarResultadosPiezas();
+});
+
+function mostrarCarrito() {
+  $('carrito-vacio').classList.toggle('oculto', carrito.length > 0);
+  $('carrito').innerHTML = carrito.map((p, i) => `
+    <li>
+      <div><div>${esc(p.modelo)}</div><div class="sub">${esc(p.codigo || '')} ${esc(p.descripcion || '')}</div></div>
+      ${p.tipo === 'modelo'
+        ? `<input class="cant" type="number" inputmode="numeric" min="1" max="${p.stock}" value="${p.cantidad}" data-i="${i}" aria-label="Cantidad">`
+        : ''}
+      <input class="precio" type="number" inputmode="decimal" min="0" value="${p.precio}" data-i="${i}" aria-label="Precio por unidad">
+      <button type="button" class="quitar" data-i="${i}" aria-label="Quitar">×</button>
+    </li>`).join('');
+  calcularTotal();
+}
+
+$('carrito').addEventListener('input', (e) => {
+  if (e.target.classList.contains('precio')) {
+    carrito[e.target.dataset.i].precio = Number(e.target.value || 0);
+    calcularTotal();
+  }
+  if (e.target.classList.contains('cant')) {
+    const item = carrito[e.target.dataset.i];
+    item.cantidad = Math.min(Math.max(Number(e.target.value || 1), 1), item.stock);
+    calcularTotal();
+  }
+});
+$('carrito').addEventListener('click', (e) => {
+  const b = e.target.closest('.quitar');
+  if (!b) return;
+  carrito.splice(Number(b.dataset.i), 1);
+  mostrarCarrito();
+  mostrarResultadosPiezas();
+});
+
+function calcularTotal() {
+  const subtotal = carrito.reduce((s, p) => s + p.precio * p.cantidad, 0);
+  const total = Math.max(subtotal - Number($('venta-descuento').value || 0), 0);
+  $('venta-total').textContent = soles(total);
+  validar();
+}
+$('venta-descuento').addEventListener('input', calcularTotal);
+
+// ---------------------------------------------------------------------
+// Clienta: buscar una existente o escribir una nueva
+// ---------------------------------------------------------------------
+$('buscar-cliente').addEventListener('input', () => {
+  const q = $('buscar-cliente').value.trim().toLowerCase();
+  const lista = q ? clientes.filter((c) => c.nombre.toLowerCase().includes(q)).slice(0, 8) : [];
+  $('resultados-clientes').innerHTML = lista.map((c) => `
+    <li><div><div>${esc(c.nombre)}</div><div class="sub">${esc(c.instagram || c.telefono || '')}</div></div>
+    <button type="button" class="agregar" data-id="${c.id}">Elegir</button></li>`).join('');
+});
+$('resultados-clientes').addEventListener('click', (e) => {
+  const b = e.target.closest('.agregar');
+  if (!b) return;
+  clienteElegida = clientes.find((c) => c.id === Number(b.dataset.id));
+  $('cliente-elegida').innerHTML = `Clienta: <b>${esc(clienteElegida.nombre)}</b> <button type="button" class="link" id="btn-quitar-cliente">quitar</button>`;
+  $('buscar-cliente').value = '';
+  $('resultados-clientes').innerHTML = '';
+  $('form-cliente').classList.add('oculto');
+});
+$('cliente-elegida').addEventListener('click', (e) => {
+  if (e.target.id === 'btn-quitar-cliente') { clienteElegida = null; $('cliente-elegida').innerHTML = ''; }
+});
+$('btn-nueva-cliente').addEventListener('click', () => {
+  clienteElegida = null;
+  $('cliente-elegida').innerHTML = '';
+  $('form-cliente').classList.toggle('oculto');
+  $('cliente-nombre').value = $('buscar-cliente').value;
+});
+
+// ---------------------------------------------------------------------
+// Feria nueva
+// ---------------------------------------------------------------------
+$('btn-nueva-feria').addEventListener('click', () => $('form-feria').classList.toggle('oculto'));
+$('btn-guardar-feria').addEventListener('click', async () => {
+  const nombre = $('feria-nombre').value.trim();
+  if (!nombre) return aviso('Escribe el nombre de la feria.', 'error');
+  const { data, error } = await db.from('ferias').insert({
+    nombre, lugar: $('feria-lugar').value.trim() || null,
+    fecha: $('venta-fecha').value || hoy(), costo_puesto: Number($('feria-costo').value || 0),
+  }).select('id').single();
+  if (error) return aviso(mensajeError(error), 'error');
+  $('form-feria').classList.add('oculto');
+  $('feria-nombre').value = ''; $('feria-lugar').value = ''; $('feria-costo').value = 0;
+  await cargarFerias(data.id);
+  aviso('Feria guardada');
+  validar();
+});
+$('sel-feria').addEventListener('change', validar);
+
+// ---------------------------------------------------------------------
+// Guardar la venta: llama a la función registrar_venta de la base
+// ---------------------------------------------------------------------
+function validar() {
+  const canal = canalActual();
+  const ok = canal && carrito.length > 0 && (canal !== 'feria' || $('sel-feria').value);
+  $('btn-guardar-venta').disabled = !ok;
+}
+
+$('btn-guardar-venta').addEventListener('click', async () => {
+  const boton = $('btn-guardar-venta');
+  boton.disabled = true;
+  boton.textContent = 'Guardando…';
+  const canal = canalActual();
+  const nuevaCliente = !$('form-cliente').classList.contains('oculto');
+  const { error } = await db.rpc('registrar_venta', {
+    p_canal: canal,
+    p_piezas: carrito.map((p) => p.tipo === 'pieza'
+      ? { pieza_id: p.id, precio: p.precio }
+      : { modelo_id: p.id, cantidad: p.cantidad, precio: p.precio }),
+    p_fecha: $('venta-fecha').value || hoy(),
+    p_feria_id: canal === 'feria' ? Number($('sel-feria').value) : null,
+    p_cliente_id: clienteElegida?.id ?? null,
+    p_cliente_nombre: nuevaCliente ? $('cliente-nombre').value.trim() || null : null,
+    p_cliente_contacto: nuevaCliente ? $('cliente-contacto').value.trim() || null : null,
+    p_metodo_pago: pagoActual(),
+    p_descuento: Number($('venta-descuento').value || 0),
+    p_estado: $('venta-estado').value,
+    p_notas: $('venta-notas').value.trim() || null,
+  });
+  boton.textContent = 'Guardar venta';
+  if (error) { aviso(mensajeError(error), 'error'); validar(); return; }
+
+  aviso('✓ Venta guardada');
+  // Limpiar el formulario, pero dejar canal y feria (en la feria se venden varias seguidas).
+  carrito = []; clienteElegida = null;
+  $('cliente-elegida').innerHTML = '';
+  $('form-cliente').classList.add('oculto');
+  $('cliente-nombre').value = ''; $('cliente-contacto').value = '';
+  $('venta-descuento').value = 0; $('venta-notas').value = ''; $('venta-estado').value = 'pagada';
+  mostrarCarrito();
+  await Promise.all([cargarPiezas(), cargarClientes()]);
+  window.scrollTo(0, 0);
+});
+
+// ---------------------------------------------------------------------
+// Nueva pieza
+// ---------------------------------------------------------------------
+$('pieza-modelo').addEventListener('change', (e) => {
+  const op = e.target.selectedOptions[0];
+  $('pieza-precio').value = op?.dataset.precio || '';
+  $('pieza-costo').value = op?.dataset.costo || '';
+});
+
+$('form-pieza').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const estado = $('pieza-estado').value;
+  const { error } = await db.from('piezas').insert({
+    modelo_id: Number($('pieza-modelo').value),
+    descripcion: $('pieza-descripcion').value.trim() || null,
+    precio: Number($('pieza-precio').value || 0),
+    costo_materiales: $('pieza-costo').value === '' ? null : Number($('pieza-costo').value),
+    codigo: $('pieza-codigo').value.trim() || null,
+    estado,
+    hilo: $('pieza-hilo').value.trim() || null,
+    peso_gramos: $('pieza-gramos').value === '' ? null : Number($('pieza-gramos').value),
+    horas_trabajo: $('pieza-horas').value === '' ? null : Number($('pieza-horas').value),
+    fecha_terminada: estado === 'en_proceso' ? null : hoy(),
+  });
+  if (error) return aviso(error.message.includes('piezas_codigo_key') ? 'Ese código ya existe.' : mensajeError(error), 'error');
+  aviso('✓ Pieza guardada');
+  e.target.reset();
+  cargarPiezas();
+});
+
+// ---------------------------------------------------------------------
+// Resumen de hoy
+// ---------------------------------------------------------------------
+async function cargarHoy() {
+  const { data, error } = await db
+    .from('ventas')
+    .select('id, canal, total, metodo_pago, clientes(nombre), detalle_venta(cantidad, modelos(nombre), piezas(codigo, modelos(nombre)))')
+    .eq('fecha', hoy())
+    .order('id', { ascending: false });
+  if (error) return aviso(mensajeError(error), 'error');
+  $('hoy-total').textContent = soles(data.reduce((s, v) => s + Number(v.total), 0));
+  $('hoy-cantidad').textContent = data.length;
+  $('hoy-lista').innerHTML = data.length
+    ? data.map((v) => `
+        <li><div><div>${esc(v.detalle_venta.map((d) => d.piezas ? d.piezas.modelos?.nombre : (d.cantidad > 1 ? d.cantidad + ' × ' : '') + d.modelos?.nombre).join(', '))}</div>
+        <div class="sub">${esc(v.canal)} · ${esc(v.metodo_pago || '')}${v.clientes ? ' · ' + esc(v.clientes.nombre) : ''}</div></div>
+        <b>${soles(v.total)}</b></li>`).join('')
+    : '<li class="vacio">Aún no hay ventas hoy.</li>';
+}
+
+// Arranque
+db.auth.onAuthStateChange((evento) => { if (evento === 'SIGNED_OUT') mostrarSegunSesion(); });
+mostrarSegunSesion();
+</script>
+</body>
+</html>
