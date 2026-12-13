@@ -75,6 +75,9 @@
   #aviso.ok { background: var(--ok); display: block; }
   #aviso.error { background: var(--error); display: block; }
   .oculto { display: none !important; }
+  .aviso-parecidos { background: #fff7e6; border: 1px solid #f0d9a8; border-radius: 10px; padding: 10px 12px; margin-top: 8px; font-size: 15px; }
+  .aviso-parecidos ul { list-style: none; padding: 0; margin: 8px 0 0; }
+  .aviso-parecidos li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; }
   .resumen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .resumen div { background: var(--acento-claro); border-radius: 12px; padding: 12px; }
   .resumen b { display: block; font-size: 24px; }
@@ -192,6 +195,28 @@
       <form id="form-pieza">
         <label for="pieza-modelo">Modelo</label>
         <select id="pieza-modelo" required></select>
+        <button type="button" class="link" id="btn-nuevo-modelo">+ Es un modelo nuevo</button>
+        <div id="form-modelo" class="oculto tarjeta" style="background:var(--acento-claro);border:0;margin:6px 0 4px">
+          <label for="modelo-nombre">Nombre del modelo</label>
+          <input id="modelo-nombre" placeholder="Ej. Bolero corto" autocomplete="off">
+          <div id="modelo-parecidos"></div>
+          <label for="modelo-categoria">Categoría</label>
+          <select id="modelo-categoria"></select>
+          <label for="modelo-tipo">¿Cómo se vende?</label>
+          <select id="modelo-tipo">
+            <option value="pieza_unica">Pieza única (tejida, cada una distinta)</option>
+            <option value="por_cantidad">Por cantidad (reventa)</option>
+          </select>
+          <div class="fila">
+            <div><label for="modelo-precio">Precio sugerido (S/)</label><input id="modelo-precio" type="number" inputmode="decimal" min="0"></div>
+            <div id="bloque-modelo-stock" class="oculto"><label for="modelo-stock">Cantidad</label><input id="modelo-stock" type="number" inputmode="numeric" min="0" value="0"></div>
+          </div>
+          <div id="bloque-modelo-costo" class="oculto">
+            <label for="modelo-costo">Costo de compra por unidad (S/)</label><input id="modelo-costo" type="number" inputmode="decimal" min="0">
+          </div>
+          <div style="height:12px"></div>
+          <button type="button" class="boton secundario" id="btn-guardar-modelo">Crear modelo</button>
+        </div>
         <label for="pieza-descripcion">Descripción (colores, detalles)</label>
         <input id="pieza-descripcion" placeholder="Ej. azul con borde blanco">
         <div class="fila">
@@ -597,6 +622,111 @@ $('form-pieza').addEventListener('submit', async (e) => {
   aviso('✓ Pieza guardada');
   e.target.reset();
   cargarPiezas();
+});
+
+// ---------------------------------------------------------------------
+// Modelo nuevo, evitando nombres repetidos o parecidos
+//   - La base BLOQUEA nombres iguales (sin importar mayúsculas, tildes, plural).
+//   - La app AVISA si hay nombres parecidos y ofrece usar el existente.
+// ---------------------------------------------------------------------
+let parecidosConfirmados = '';   // nombre para el que ya se confirmó "es distinto"
+
+async function cargarCategorias() {
+  const { data, error } = await db.from('categorias').select('id, nombre').order('nombre');
+  if (error) return aviso(mensajeError(error), 'error');
+  $('modelo-categoria').innerHTML = data.map((c) => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+}
+
+$('btn-nuevo-modelo').addEventListener('click', () => {
+  $('form-modelo').classList.toggle('oculto');
+  if (!$('modelo-categoria').options.length) cargarCategorias();
+  $('modelo-nombre').focus();
+});
+
+$('modelo-tipo').addEventListener('change', (e) => {
+  const reventa = e.target.value === 'por_cantidad';
+  $('bloque-modelo-stock').classList.toggle('oculto', !reventa);
+  $('bloque-modelo-costo').classList.toggle('oculto', !reventa);
+});
+
+// Mientras escribe, buscar parecidos (espera 300 ms después de la última tecla)
+let temporizador;
+$('modelo-nombre').addEventListener('input', () => {
+  clearTimeout(temporizador);
+  parecidosConfirmados = '';
+  temporizador = setTimeout(mostrarParecidos, 300);
+});
+
+async function mostrarParecidos() {
+  const nombre = $('modelo-nombre').value.trim();
+  if (nombre.length < 3) { $('modelo-parecidos').innerHTML = ''; return []; }
+  const { data, error } = await db.rpc('buscar_modelos_parecidos', { p_nombre: nombre });
+  if (error) { aviso(mensajeError(error), 'error'); return []; }
+  $('modelo-parecidos').innerHTML = data.length ? `
+    <div class="aviso-parecidos">⚠ Ya existen modelos con nombre parecido:
+      <ul>${data.map((m) => `<li><span><b>${esc(m.nombre)}</b> <span class="sub">${esc(m.categoria)}</span></span>
+        <button type="button" class="agregar" data-id="${m.id}">Usar este</button></li>`).join('')}</ul>
+    </div>` : '';
+  return data;
+}
+
+$('modelo-parecidos').addEventListener('click', (e) => {
+  const b = e.target.closest('.agregar');
+  if (!b) return;
+  elegirModelo(Number(b.dataset.id));
+});
+
+function elegirModelo(id) {
+  const sel = $('pieza-modelo');
+  if ([...sel.options].some((o) => Number(o.value) === id)) {
+    sel.value = id;
+    sel.dispatchEvent(new Event('change'));
+    aviso('Modelo elegido');
+  } else {
+    aviso('Ese modelo es de reventa: búscalo en la pestaña Venta.', 'error');
+  }
+  cerrarFormModelo();
+}
+
+function cerrarFormModelo() {
+  $('form-modelo').classList.add('oculto');
+  ['modelo-nombre', 'modelo-precio', 'modelo-costo'].forEach((id) => ($(id).value = ''));
+  $('modelo-stock').value = 0;
+  $('modelo-parecidos').innerHTML = '';
+  parecidosConfirmados = '';
+}
+
+$('btn-guardar-modelo').addEventListener('click', async () => {
+  const nombre = $('modelo-nombre').value.trim().replace(/\s+/g, ' ');
+  if (nombre.length < 3) return aviso('Escribe un nombre de al menos 3 letras.', 'error');
+
+  // Si hay parecidos, pedir una confirmación (segundo clic) antes de crear.
+  const parecidos = await mostrarParecidos();
+  if (parecidos.length && parecidosConfirmados !== nombre) {
+    parecidosConfirmados = nombre;
+    $('btn-guardar-modelo').textContent = 'Sí, es distinto: crear igual';
+    return aviso('Revisa los parecidos. Si es distinto, presiona de nuevo.', 'error');
+  }
+
+  const tipo = $('modelo-tipo').value;
+  const precio = $('modelo-precio').value;
+  const { data, error } = await db.from('modelos').insert({
+    nombre: nombre.charAt(0).toUpperCase() + nombre.slice(1),
+    categoria_id: Number($('modelo-categoria').value),
+    tipo_inventario: tipo,
+    precio_sugerido: precio === '' ? null : Number(precio),
+    stock: tipo === 'por_cantidad' ? Number($('modelo-stock').value || 0) : 0,
+    costo_compra: tipo === 'por_cantidad' && $('modelo-costo').value !== '' ? Number($('modelo-costo').value) : null,
+  }).select('id').single();
+  $('btn-guardar-modelo').textContent = 'Crear modelo';
+  if (error) {
+    return aviso(error.message.includes('modelos_nombre_normalizado_unico')
+      ? 'Ya existe un modelo con ese nombre (aunque esté escrito distinto).'
+      : mensajeError(error), 'error');
+  }
+  await Promise.all([cargarModelos(), cargarPiezas()]);
+  if (tipo === 'pieza_unica') elegirModelo(data.id); else cerrarFormModelo();
+  aviso('✓ Modelo creado');
 });
 
 // ---------------------------------------------------------------------
