@@ -4,28 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dashboard · Luisa Tejido Crochet</title>
+<link rel="icon" type="image/png" href="logo.png">
 <!--
   Dashboard para ver en laptop o tablet. Solo LEE datos (no registra nada).
   Usa la misma base y el mismo usuario que la app del celular.
 -->
 <style>
   :root {
-    --fondo: #f6f2ef; --tarjeta: #ffffff; --texto: #2b2230; --suave: #75697a;
-    --borde: #e6dde3; --acento: #8a4b6f; --acento-claro: #f3e6ee; --grilla: #eee7ec;
+    /* Colores del logo: celeste #a6d6e6 y rosado (oscurecido para buen contraste) */
+    --fondo: #f5fafc; --tarjeta: #ffffff; --texto: #2b2730; --suave: #6b6872;
+    --borde: #dbe9ef; --acento: #b8545f; --acento-claro: #fbe9eb; --grilla: #eaf3f7; --celeste: #a6d6e6;
     --alerta: #8a5a00; --error: #b3261e; --radio: 14px;
   }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--fondo); color: var(--texto); font-size: 15px; }
   header {
-    background: var(--acento); color: #fff; padding: 14px 28px;
+    background: #fff; color: var(--acento); padding: 12px 28px; border-bottom: 3px solid var(--celeste);
     display: flex; align-items: center; gap: 20px; flex-wrap: wrap; position: sticky; top: 0; z-index: 5;
   }
-  header h1 { font-size: 19px; margin: 0; font-weight: 600; flex: 1; white-space: nowrap; }
+  header h1 { font-size: 20px; margin: 0; font-weight: 600; flex: 1; white-space: nowrap; display: flex; align-items: center; gap: 12px; }
+  header h1 img { width: 52px; height: 52px; }
+  header h1 small { display: block; font-size: 13px; font-weight: 400; color: var(--suave); }
   .filtro { display: flex; gap: 6px; flex-wrap: wrap; }
   .filtro button, #btn-salir {
-    background: transparent; border: 1px solid #ffffff80; color: #fff; padding: 7px 12px; border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer;
+    background: #fff; border: 1px solid var(--borde); color: var(--texto); padding: 7px 12px; border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer;
   }
-  .filtro button.activo { background: #fff; color: var(--acento); border-color: #fff; font-weight: 600; }
+  .filtro button.activo { background: var(--acento); color: #fff; border-color: var(--acento); font-weight: 600; }
   main { max-width: 1280px; margin: 0 auto; padding: 24px 28px 48px; }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 18px; }
   .kpi { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px 18px; }
@@ -56,7 +60,7 @@
   th { text-align: left; color: var(--suave); font-weight: 600; border-bottom: 1px solid var(--borde); padding: 8px 6px; position: sticky; top: 0; background: #fff; }
   td { border-bottom: 1px solid var(--grilla); padding: 8px 6px; }
   .n { text-align: right; white-space: nowrap; }
-  tr:hover td { background: #faf6f9; }
+  tr:hover td { background: #f3f9fb; }
   .scroll { max-height: 420px; overflow-y: auto; }
   .alerta { color: var(--alerta); font-weight: 600; }
   .sub { color: var(--suave); font-size: 13px; }
@@ -71,7 +75,7 @@
 </head>
 <body>
 <header>
-  <h1>📊 Luisa Tejido Crochet · Dashboard</h1>
+  <h1><img src="logo.png" alt=""><span>Luisa · Dashboard<small>Tejido a crochet</small></span></h1>
   <div class="filtro oculto" id="filtro">
     <button data-periodo="mes" class="activo">Este mes</button>
     <button data-periodo="3m">Últimos 3 meses</button>

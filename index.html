@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#8a4b6f">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
 <title>Ventas · Luisa Tejido Crochet</title>
 <!--
   Formulario de ventas para Luisa Tejido Crochet.
@@ -14,8 +17,10 @@
 -->
 <style>
   :root {
-    --fondo: #faf6f2; --tarjeta: #ffffff; --texto: #2b2230; --suave: #75697a;
-    --borde: #e6dde3; --acento: #8a4b6f; --acento-claro: #f3e6ee;
+    /* Colores del logo: celeste #a6d6e6 y rosado #df8990. El rosado de botones
+       es un poco más oscuro (#b8545f) para que el texto blanco se lea bien. */
+    --fondo: #f5fafc; --tarjeta: #ffffff; --texto: #2b2730; --suave: #6b6872;
+    --borde: #dbe9ef; --acento: #b8545f; --acento-claro: #fbe9eb; --celeste: #a6d6e6;
     --ok: #2e7d4f; --error: #b3261e; --radio: 14px;
   }
   * { box-sizing: border-box; }
@@ -25,11 +30,13 @@
     padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
   header {
-    position: sticky; top: 0; z-index: 5; background: var(--acento); color: #fff;
+    position: sticky; top: 0; z-index: 5; background: #fff; color: var(--acento); border-bottom: 3px solid var(--celeste);
     padding: 14px 16px; display: flex; align-items: center; justify-content: space-between;
   }
-  header h1 { font-size: 18px; margin: 0; font-weight: 600; }
-  header button { background: transparent; border: 1px solid #ffffff80; color: #fff; padding: 6px 10px; border-radius: 10px; font-size: 14px; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+  header h1 img { width: 44px; height: 44px; }
+  header h1 small { display: block; font-size: 13px; font-weight: 400; color: var(--suave); }
+  header button { background: transparent; border: 1px solid var(--borde); color: var(--suave); padding: 6px 10px; border-radius: 10px; font-size: 14px; }
   main { max-width: 560px; margin: 0 auto; padding: 16px; }
   .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px; margin-bottom: 14px; }
   .tarjeta h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); margin: 0 0 12px; font-weight: 600; }
@@ -106,7 +113,7 @@
 <body>
 
 <header>
-  <h1>🧶 Luisa Tejido Crochet</h1>
+  <h1><img src="logo.png" alt=""><span>Luisa<small>Tejido a crochet</small></span></h1>
   <button id="btn-salir" class="oculto">Salir</button>
 </header>
 
