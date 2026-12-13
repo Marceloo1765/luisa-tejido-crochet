@@ -75,6 +75,25 @@
   #aviso.ok { background: var(--ok); display: block; }
   #aviso.error { background: var(--error); display: block; }
   .oculto { display: none !important; }
+  /* Pestaña Pieza: pasos y botones grandes */
+  .paso { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: var(--acento); color: #fff;
+          align-items: center; justify-content: center; font-size: 14px; margin-right: 8px; flex: none; }
+  .tarjeta h2:has(.paso) { text-transform: none; font-size: 18px; color: var(--texto); letter-spacing: 0; display: flex; align-items: center; }
+  .ayuda { font-size: 14px; color: var(--suave); margin: 6px 0 0; }
+  .grupo-cat { font-size: 13px; color: var(--suave); margin: 14px 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+  .botones-modelos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+  .btn-modelo { border: 1px solid var(--borde); background: #fff; border-radius: 12px; padding: 14px 10px; font: inherit; font-size: 16px; color: var(--texto); text-align: center; }
+  .btn-modelo.activo { background: var(--acento); border-color: var(--acento); color: #fff; font-weight: 600; }
+  .btn-modelo.nuevo { border-style: dashed; color: var(--acento); }
+  .colores .chip { display: inline-flex; align-items: center; gap: 6px; }
+  .punto { width: 16px; height: 16px; border-radius: 50%; border: 1px solid #0003; display: inline-block; }
+  .opciones-grandes { display: grid; gap: 8px; }
+  .opcion { border: 2px solid var(--borde); background: #fff; border-radius: 12px; padding: 16px; font: inherit; font-size: 17px; text-align: left; color: var(--texto); }
+  .opcion.activo { border-color: var(--acento); background: var(--acento-claro); font-weight: 600; }
+  .precio-grande { display: flex; align-items: center; gap: 8px; font-size: 28px; font-weight: 700; }
+  .precio-grande input { font-size: 28px; font-weight: 700; padding: 10px 12px; }
+  details.tarjeta summary { font-size: 16px; color: var(--acento); font-weight: 600; cursor: pointer; padding: 4px 0; }
+  .lista li .estado { font-size: 14px; color: var(--suave); }
   .aviso-parecidos { background: #fff7e6; border: 1px solid #f0d9a8; border-radius: 10px; padding: 10px 12px; margin-top: 8px; font-size: 15px; }
   .aviso-parecidos ul { list-style: none; padding: 0; margin: 8px 0 0; }
   .aviso-parecidos li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; }
@@ -188,14 +207,21 @@
     <button class="boton" id="btn-guardar-venta" disabled>Guardar venta</button>
   </section>
 
-  <!-- ============ NUEVA PIEZA ============ -->
+  <!-- ============ NUEVA PIEZA (paso a paso) ============ -->
   <section id="vista-pieza" class="oculto">
-    <div class="tarjeta">
-      <h2>Nueva pieza tejida</h2>
-      <form id="form-pieza">
-        <label for="pieza-modelo">Modelo</label>
-        <select id="pieza-modelo" required></select>
-        <button type="button" class="link" id="btn-nuevo-modelo">+ Es un modelo nuevo</button>
+    <!-- Confirmación después de guardar -->
+    <div id="pieza-hecha" class="tarjeta oculto" style="text-align:center">
+      <div style="font-size:44px">✅</div>
+      <p style="font-size:22px;font-weight:700;margin:4px 0">¡Pieza guardada!</p>
+      <p id="pieza-hecha-texto" style="font-size:18px;margin:6px 0 18px"></p>
+      <button type="button" class="boton" id="btn-otra-pieza">Registrar otra pieza</button>
+    </div>
+
+    <div id="pieza-pasos">
+      <div class="tarjeta">
+        <h2><span class="paso">1</span> ¿Qué tejiste?</h2>
+        <input id="buscar-modelo" type="search" placeholder="Buscar… (ej. falda, top)" autocomplete="off">
+        <div id="botones-modelos"></div>
         <div id="form-modelo" class="oculto tarjeta" style="background:var(--acento-claro);border:0;margin:6px 0 4px">
           <label for="modelo-nombre">Nombre del modelo</label>
           <input id="modelo-nombre" placeholder="Ej. Bolero corto" autocomplete="off">
@@ -217,29 +243,54 @@
           <div style="height:12px"></div>
           <button type="button" class="boton secundario" id="btn-guardar-modelo">Crear modelo</button>
         </div>
-        <label for="pieza-descripcion">Descripción (colores, detalles)</label>
-        <input id="pieza-descripcion" placeholder="Ej. azul con borde blanco">
-        <div class="fila">
-          <div><label for="pieza-precio">Precio (S/)</label><input id="pieza-precio" type="number" inputmode="decimal" min="0" required></div>
-          <div><label for="pieza-costo">Costo materiales (S/)</label><input id="pieza-costo" type="number" inputmode="decimal" min="0"></div>
+      </div>
+
+      <div class="tarjeta">
+        <h2><span class="paso">2</span> ¿De qué color es?</h2>
+        <p class="ayuda">Toca uno o varios colores.</p>
+        <div class="chips colores" id="chips-colores" style="margin-top:10px"></div>
+        <label for="pieza-descripcion">Así se va a ver (puedes cambiarlo)</label>
+        <input id="pieza-descripcion" placeholder="Ej. Azul con borde blanco">
+      </div>
+
+      <div class="tarjeta">
+        <h2><span class="paso">3</span> ¿Está terminada?</h2>
+        <div class="opciones-grandes" id="opciones-estado">
+          <button type="button" class="opcion activo" data-valor="disponible">✅ Sí, está lista para vender</button>
+          <button type="button" class="opcion" data-valor="en_proceso">🧶 Todavía la estoy tejiendo</button>
+          <button type="button" class="opcion" data-valor="reservada">🔖 Ya está apartada para alguien</button>
         </div>
-        <label for="pieza-hilo">Hilo (opcional)</label>
+      </div>
+
+      <div class="tarjeta">
+        <h2><span class="paso">4</span> ¿A cuánto la vas a vender?</h2>
+        <div class="precio-grande">
+          <span>S/</span><input id="pieza-precio" type="number" inputmode="decimal" min="0" placeholder="0" aria-label="Precio en soles">
+        </div>
+        <p class="ayuda" id="ayuda-precio"></p>
+      </div>
+
+      <details class="tarjeta" id="mas-detalles">
+        <summary>➕ Más detalles (opcional)</summary>
+        <label for="pieza-codigo">Código</label>
+        <input id="pieza-codigo" placeholder="Se pone solo al elegir el modelo">
+        <p class="ayuda">Se genera solo. Sirve para la etiqueta de la prenda.</p>
+        <label for="pieza-hilo">Hilo</label>
         <input id="pieza-hilo" placeholder="Ej. Algodón Tanguis">
         <div class="fila">
           <div><label for="pieza-gramos">Peso (gramos)</label><input id="pieza-gramos" type="number" inputmode="decimal" min="0"></div>
           <div><label for="pieza-horas">Horas de trabajo</label><input id="pieza-horas" type="number" inputmode="decimal" min="0"></div>
         </div>
-        <label for="pieza-codigo">Código (opcional)</label>
-        <input id="pieza-codigo" placeholder="Ej. FAL-09">
-        <label for="pieza-estado">Estado</label>
-        <select id="pieza-estado">
-          <option value="disponible">Terminada, disponible</option>
-          <option value="en_proceso">Todavía la estoy tejiendo</option>
-          <option value="reservada">Reservada para alguien</option>
-        </select>
-        <div style="height:16px"></div>
-        <button class="boton" type="submit">Guardar pieza</button>
-      </form>
+        <label for="pieza-costo">Costo de materiales (S/)</label>
+        <input id="pieza-costo" type="number" inputmode="decimal" min="0">
+      </details>
+
+      <button type="button" class="boton" id="btn-guardar-pieza" disabled>Elige qué tejiste (paso 1)</button>
+    </div>
+
+    <div class="tarjeta" style="margin-top:22px">
+      <h2>Piezas sin terminar o apartadas</h2>
+      <ul class="lista" id="lista-pendientes" style="max-height:none"></ul>
     </div>
   </section>
 
@@ -380,7 +431,7 @@ $('menu').addEventListener('click', (e) => {
 // ---------------------------------------------------------------------
 async function cargarTodo() {
   $('venta-fecha').value = hoy();
-  await Promise.all([cargarFerias(), cargarPiezas(), cargarClientes(), cargarModelos()]);
+  await Promise.all([cargarFerias(), cargarPiezas(), cargarClientes(), cargarModelos(), cargarPendientes()]);
 }
 
 async function cargarFerias(elegirId) {
@@ -420,12 +471,12 @@ async function cargarClientes() {
 }
 
 async function cargarModelos() {
-  const { data, error } = await db.from('modelos').select('id, nombre, precio_sugerido, costo_estimado')
+  const { data, error } = await db.from('modelos')
+    .select('id, nombre, precio_sugerido, precio_min, precio_max, costo_estimado, categorias(nombre)')
     .eq('activo', true).eq('tipo_inventario', 'pieza_unica').order('nombre');
   if (error) return aviso(mensajeError(error), 'error');
-  const sel = $('pieza-modelo');
-  sel.innerHTML = '<option value="">— Elige el modelo —</option>' +
-    data.map((m) => `<option value="${m.id}" data-precio="${m.precio_sugerido ?? ''}" data-costo="${m.costo_estimado ?? ''}">${esc(m.nombre)}</option>`).join('');
+  modelos = data;
+  mostrarBotonesModelos();
 }
 
 // ---------------------------------------------------------------------
@@ -595,33 +646,173 @@ $('btn-guardar-venta').addEventListener('click', async () => {
 });
 
 // ---------------------------------------------------------------------
-// Nueva pieza
+// Nueva pieza, paso a paso
 // ---------------------------------------------------------------------
-$('pieza-modelo').addEventListener('change', (e) => {
-  const op = e.target.selectedOptions[0];
-  $('pieza-precio').value = op?.dataset.precio || '';
-  $('pieza-costo').value = op?.dataset.costo || '';
+let modelos = [];            // modelos de pieza única
+let modeloElegido = null;    // { id, nombre, ... }
+let estadoPieza = 'disponible';
+let coloresElegidos = [];
+
+const COLORES = [
+  ['Beige', '#e8d8b9'], ['Blanco', '#ffffff'], ['Negro', '#222222'], ['Gris', '#9e9e9e'],
+  ['Rojo', '#d32f2f'], ['Rosado', '#f4a7c0'], ['Fucsia', '#d81b77'], ['Lila', '#c8a2e0'],
+  ['Morado', '#6a3d9a'], ['Azul', '#1e5bb8'], ['Celeste', '#8ecaf0'], ['Verde', '#3f9b4f'],
+  ['Amarillo', '#f5d33b'], ['Naranja', '#f08a24'], ['Marrón', '#7a4a2a'], ['Multicolor', 'conic-gradient(#d32f2f,#f5d33b,#3f9b4f,#1e5bb8,#d81b77,#d32f2f)'],
+];
+
+// Paso 1: botones de modelos agrupados por categoría
+function mostrarBotonesModelos() {
+  const q = $('buscar-modelo').value.trim().toLowerCase();
+  const visibles = modelos.filter((m) => !q || m.nombre.toLowerCase().includes(q));
+  const porCategoria = {};
+  visibles.forEach((m) => (porCategoria[m.categorias?.nombre || 'Otros'] ??= []).push(m));
+  $('botones-modelos').innerHTML =
+    Object.entries(porCategoria).map(([cat, lista]) => `
+      <div class="grupo-cat">${esc(cat)}</div>
+      <div class="botones-modelos">
+        ${lista.map((m) => `<button type="button" class="btn-modelo ${modeloElegido?.id === m.id ? 'activo' : ''}" data-id="${m.id}">${esc(m.nombre)}</button>`).join('')}
+      </div>`).join('') +
+    `<div class="botones-modelos" style="margin-top:10px">
+       <button type="button" class="btn-modelo nuevo" id="btn-nuevo-modelo">＋ Otro (modelo nuevo)</button>
+     </div>`;
+}
+$('buscar-modelo').addEventListener('input', mostrarBotonesModelos);
+
+$('botones-modelos').addEventListener('click', (e) => {
+  if (e.target.id === 'btn-nuevo-modelo') {
+    $('form-modelo').classList.toggle('oculto');
+    if (!$('modelo-categoria').options.length) cargarCategorias();
+    $('modelo-nombre').value = $('buscar-modelo').value;
+    $('modelo-nombre').focus();
+    return;
+  }
+  const b = e.target.closest('.btn-modelo');
+  if (b) elegirModelo(Number(b.dataset.id));
 });
 
-$('form-pieza').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const estado = $('pieza-estado').value;
-  const { error } = await db.from('piezas').insert({
-    modelo_id: Number($('pieza-modelo').value),
+async function elegirModelo(id) {
+  const m = modelos.find((x) => x.id === id);
+  if (!m) { aviso('Ese modelo es de reventa: búscalo en la pestaña Venta.', 'error'); return cerrarFormModelo(); }
+  modeloElegido = m;
+  cerrarFormModelo();
+  mostrarBotonesModelos();
+  // Precio y costo sugeridos según el modelo
+  if (m.precio_sugerido != null) $('pieza-precio').value = m.precio_sugerido;
+  if (m.costo_estimado != null) $('pieza-costo').value = m.costo_estimado;
+  $('ayuda-precio').textContent =
+    m.precio_min != null && m.precio_max != null && m.precio_min !== m.precio_max
+      ? `En la lista de precios, ${m.nombre.toLowerCase()} va de S/ ${m.precio_min} a S/ ${m.precio_max}.`
+      : m.precio_sugerido != null ? `Precio de lista: S/ ${m.precio_sugerido}.` : '';
+  $('pieza-codigo').value = await siguienteCodigo(m);
+  actualizarBotonGuardar();
+}
+
+// Código automático: mismas 3 letras que las otras piezas del modelo + número siguiente
+async function siguienteCodigo(m) {
+  const { data: delModelo } = await db.from('piezas').select('codigo').eq('modelo_id', m.id).not('codigo', 'is', null).limit(1);
+  const prefijo = delModelo?.[0]?.codigo?.split('-')[0]
+    || m.nombre.normalize('NFD').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase();
+  const { data } = await db.from('piezas').select('codigo').like('codigo', prefijo + '-%');
+  const max = Math.max(0, ...(data || []).map((p) => parseInt(p.codigo.split('-')[1], 10) || 0));
+  return `${prefijo}-${String(max + 1).padStart(2, '0')}`;
+}
+
+// Paso 2: colores
+$('chips-colores').innerHTML = COLORES.map(([n, c]) =>
+  `<button type="button" class="chip" data-valor="${n}"><span class="punto" style="background:${c}"></span>${n}</button>`).join('');
+$('chips-colores').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  const c = b.dataset.valor;
+  coloresElegidos = coloresElegidos.includes(c) ? coloresElegidos.filter((x) => x !== c) : [...coloresElegidos, c];
+  b.classList.toggle('activo', coloresElegidos.includes(c));
+  $('pieza-descripcion').value = coloresElegidos.map((c, i) => (i ? c.toLowerCase() : c)).join(' con ');
+});
+
+// Paso 3: estado
+$('opciones-estado').addEventListener('click', (e) => {
+  const b = e.target.closest('.opcion');
+  if (!b) return;
+  estadoPieza = b.dataset.valor;
+  $('opciones-estado').querySelectorAll('.opcion').forEach((o) => o.classList.toggle('activo', o === b));
+});
+
+function actualizarBotonGuardar() {
+  const btn = $('btn-guardar-pieza');
+  btn.disabled = !modeloElegido;
+  btn.textContent = modeloElegido ? `Guardar ${modeloElegido.nombre.toLowerCase()}` : 'Elige qué tejiste (paso 1)';
+}
+
+$('btn-guardar-pieza').addEventListener('click', async () => {
+  const btn = $('btn-guardar-pieza');
+  btn.disabled = true; btn.textContent = 'Guardando…';
+  const num = (id) => ($(id).value === '' ? null : Number($(id).value));
+  const pieza = {
+    modelo_id: modeloElegido.id,
+    codigo: $('pieza-codigo').value.trim().toUpperCase() || null,
     descripcion: $('pieza-descripcion').value.trim() || null,
-    precio: Number($('pieza-precio').value || 0),
-    costo_materiales: $('pieza-costo').value === '' ? null : Number($('pieza-costo').value),
-    codigo: $('pieza-codigo').value.trim() || null,
-    estado,
+    precio: num('pieza-precio'),
+    costo_materiales: num('pieza-costo'),
     hilo: $('pieza-hilo').value.trim() || null,
-    peso_gramos: $('pieza-gramos').value === '' ? null : Number($('pieza-gramos').value),
-    horas_trabajo: $('pieza-horas').value === '' ? null : Number($('pieza-horas').value),
-    fecha_terminada: estado === 'en_proceso' ? null : hoy(),
-  });
-  if (error) return aviso(error.message.includes('piezas_codigo_key') ? 'Ese código ya existe.' : mensajeError(error), 'error');
-  aviso('✓ Pieza guardada');
-  e.target.reset();
-  cargarPiezas();
+    peso_gramos: num('pieza-gramos'),
+    horas_trabajo: num('pieza-horas'),
+    estado: estadoPieza,
+    fecha_terminada: estadoPieza === 'en_proceso' ? null : hoy(),
+  };
+  const { error } = await db.from('piezas').insert(pieza);
+  if (error) {
+    actualizarBotonGuardar();
+    return aviso(error.message.includes('piezas_codigo_key') ? 'Ese código ya existe. Cámbialo en "Más detalles".' : mensajeError(error), 'error');
+  }
+  // Pantalla de confirmación
+  const estados = { disponible: 'lista para vender', en_proceso: 'en proceso', reservada: 'apartada' };
+  $('pieza-hecha-texto').innerHTML = `<b>${esc(pieza.codigo || '')}</b> · ${esc(modeloElegido.nombre)}` +
+    (pieza.descripcion ? ` · ${esc(pieza.descripcion)}` : '') +
+    (pieza.precio != null ? `<br>${soles(pieza.precio)}` : '') + ` · ${estados[estadoPieza]}`;
+  $('pieza-pasos').classList.add('oculto');
+  $('pieza-hecha').classList.remove('oculto');
+  window.scrollTo(0, 0);
+  cargarPiezas(); cargarPendientes();
+});
+
+function reiniciarPieza() {
+  modeloElegido = null; estadoPieza = 'disponible'; coloresElegidos = [];
+  ['buscar-modelo', 'pieza-descripcion', 'pieza-precio', 'pieza-codigo', 'pieza-hilo', 'pieza-gramos', 'pieza-horas', 'pieza-costo']
+    .forEach((id) => ($(id).value = ''));
+  $('chips-colores').querySelectorAll('.chip').forEach((c) => c.classList.remove('activo'));
+  $('opciones-estado').querySelectorAll('.opcion').forEach((o) => o.classList.toggle('activo', o.dataset.valor === 'disponible'));
+  $('ayuda-precio').textContent = '';
+  $('mas-detalles').open = false;
+  mostrarBotonesModelos(); actualizarBotonGuardar();
+}
+$('btn-otra-pieza').addEventListener('click', () => {
+  reiniciarPieza();
+  $('pieza-hecha').classList.add('oculto');
+  $('pieza-pasos').classList.remove('oculto');
+});
+
+// Piezas sin terminar o apartadas: cambiar de estado con un toque
+async function cargarPendientes() {
+  const { data, error } = await db.from('piezas').select('id, codigo, descripcion, estado, modelos(nombre)')
+    .in('estado', ['en_proceso', 'reservada']).order('estado').order('codigo');
+  if (error) return aviso(mensajeError(error), 'error');
+  $('lista-pendientes').innerHTML = data.length ? data.map((p) => `
+    <li><div><div>${esc(p.modelos?.nombre)} <span class="sub">${esc(p.codigo || '')}</span></div>
+      <div class="estado">${p.estado === 'en_proceso' ? '🧶 Tejiendo' : '🔖 Apartada'}${p.descripcion ? ' · ' + esc(p.descripcion) : ''}</div></div>
+      <button type="button" class="agregar" data-id="${p.id}" data-estado="${p.estado}">
+        ${p.estado === 'en_proceso' ? '✅ Ya la terminé' : 'Liberar'}</button></li>`).join('')
+    : '<li class="vacio">No hay piezas pendientes. 🎉</li>';
+}
+$('lista-pendientes').addEventListener('click', async (e) => {
+  const b = e.target.closest('.agregar');
+  if (!b) return;
+  const cambios = b.dataset.estado === 'en_proceso'
+    ? { estado: 'disponible', fecha_terminada: hoy() }
+    : { estado: 'disponible' };
+  const { error } = await db.from('piezas').update(cambios).eq('id', Number(b.dataset.id));
+  if (error) return aviso(mensajeError(error), 'error');
+  aviso(b.dataset.estado === 'en_proceso' ? '✓ ¡Terminada! Ya se puede vender' : '✓ Ya está disponible');
+  cargarPendientes(); cargarPiezas();
 });
 
 // ---------------------------------------------------------------------
@@ -629,7 +820,7 @@ $('form-pieza').addEventListener('submit', async (e) => {
 //   - La base BLOQUEA nombres iguales (sin importar mayúsculas, tildes, plural).
 //   - La app AVISA si hay nombres parecidos y ofrece usar el existente.
 // ---------------------------------------------------------------------
-let parecidosConfirmados = '';   // nombre para el que ya se confirmó "es distinto"
+let parecidosConfirmados = '';
 
 async function cargarCategorias() {
   const { data, error } = await db.from('categorias').select('id, nombre').order('nombre');
@@ -637,23 +828,17 @@ async function cargarCategorias() {
   $('modelo-categoria').innerHTML = data.map((c) => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
 }
 
-$('btn-nuevo-modelo').addEventListener('click', () => {
-  $('form-modelo').classList.toggle('oculto');
-  if (!$('modelo-categoria').options.length) cargarCategorias();
-  $('modelo-nombre').focus();
-});
-
 $('modelo-tipo').addEventListener('change', (e) => {
   const reventa = e.target.value === 'por_cantidad';
   $('bloque-modelo-stock').classList.toggle('oculto', !reventa);
   $('bloque-modelo-costo').classList.toggle('oculto', !reventa);
 });
 
-// Mientras escribe, buscar parecidos (espera 300 ms después de la última tecla)
 let temporizador;
 $('modelo-nombre').addEventListener('input', () => {
   clearTimeout(temporizador);
   parecidosConfirmados = '';
+  $('btn-guardar-modelo').textContent = 'Crear modelo';
   temporizador = setTimeout(mostrarParecidos, 300);
 });
 
@@ -672,27 +857,15 @@ async function mostrarParecidos() {
 
 $('modelo-parecidos').addEventListener('click', (e) => {
   const b = e.target.closest('.agregar');
-  if (!b) return;
-  elegirModelo(Number(b.dataset.id));
+  if (b) elegirModelo(Number(b.dataset.id));
 });
-
-function elegirModelo(id) {
-  const sel = $('pieza-modelo');
-  if ([...sel.options].some((o) => Number(o.value) === id)) {
-    sel.value = id;
-    sel.dispatchEvent(new Event('change'));
-    aviso('Modelo elegido');
-  } else {
-    aviso('Ese modelo es de reventa: búscalo en la pestaña Venta.', 'error');
-  }
-  cerrarFormModelo();
-}
 
 function cerrarFormModelo() {
   $('form-modelo').classList.add('oculto');
   ['modelo-nombre', 'modelo-precio', 'modelo-costo'].forEach((id) => ($(id).value = ''));
   $('modelo-stock').value = 0;
   $('modelo-parecidos').innerHTML = '';
+  $('btn-guardar-modelo').textContent = 'Crear modelo';
   parecidosConfirmados = '';
 }
 
@@ -700,7 +873,6 @@ $('btn-guardar-modelo').addEventListener('click', async () => {
   const nombre = $('modelo-nombre').value.trim().replace(/\s+/g, ' ');
   if (nombre.length < 3) return aviso('Escribe un nombre de al menos 3 letras.', 'error');
 
-  // Si hay parecidos, pedir una confirmación (segundo clic) antes de crear.
   const parecidos = await mostrarParecidos();
   if (parecidos.length && parecidosConfirmados !== nombre) {
     parecidosConfirmados = nombre;
@@ -725,7 +897,9 @@ $('btn-guardar-modelo').addEventListener('click', async () => {
       : mensajeError(error), 'error');
   }
   await Promise.all([cargarModelos(), cargarPiezas()]);
-  if (tipo === 'pieza_unica') elegirModelo(data.id); else cerrarFormModelo();
+  $('buscar-modelo').value = '';
+  if (tipo === 'pieza_unica') await elegirModelo(data.id); else cerrarFormModelo();
+  mostrarBotonesModelos();
   aviso('✓ Modelo creado');
 });
 
