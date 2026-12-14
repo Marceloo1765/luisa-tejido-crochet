@@ -123,6 +123,14 @@
   /* Botón de dos toques (anular, borrar) */
   .peligro { border: 0; background: #fdecea; color: var(--error); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; font-weight: 600; }
   .peligro.confirmar { background: var(--error); color: #fff; }
+  /* Revisión de usabilidad */
+  .lista:empty, #cliente-elegida:empty { display: none; }
+  .campo-mini { display: flex; flex-direction: column; align-items: center; margin: 0; font-size: 12px; flex: none; }
+  .falta { color: var(--error); font-size: 14px; margin: 8px 0 0; }
+  .selector { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #fff; border: 1px solid var(--borde); border-radius: 14px; padding: 6px; margin-bottom: 14px; }
+  .selector button { border: 0; border-radius: 10px; padding: 14px 6px; font: inherit; font-size: 17px; background: none; color: var(--suave); }
+  .selector button.activo { background: var(--acento); color: #fff; font-weight: 700; }
+  details.opciones summary { color: var(--acento); font-size: 15px; padding: 10px 0 0; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -187,8 +195,8 @@
         </div>
       </div>
 
-      <label for="venta-fecha">Fecha</label>
-      <input id="venta-fecha" type="date">
+      <p class="ayuda" style="margin-top:12px">📅 <span id="texto-fecha">Hoy</span> · <button type="button" class="link" id="btn-cambiar-fecha" style="padding:0;font-size:14px">cambiar fecha</button></p>
+      <input id="venta-fecha" type="date" class="oculto" style="margin-top:8px">
     </div>
 
     <div class="tarjeta">
@@ -198,6 +206,7 @@
       <label for="buscar-pieza">Buscar por código, modelo o color</label>
       <input id="buscar-pieza" type="search" placeholder="Ej. falda, fucsia, TOP-02, collar">
       <ul class="lista" id="resultados-piezas"></ul>
+      <p class="ayuda" id="ayuda-buscar">Escribe arriba y aparecerán las piezas.</p>
     </div>
 
     <div class="tarjeta">
@@ -223,17 +232,21 @@
         <button type="button" class="chip" data-valor="transferencia">Transferencia</button>
         <button type="button" class="chip" data-valor="tarjeta">Tarjeta</button>
       </div>
-      <label for="venta-descuento">Descuento (S/)</label>
-      <input id="venta-descuento" type="number" inputmode="decimal" min="0" value="0">
-      <label for="venta-estado">Estado</label>
-      <select id="venta-estado">
-        <option value="pagada">Pagada</option>
-        <option value="pendiente">Pendiente de pago</option>
-        <option value="entregada">Pagada y entregada</option>
-      </select>
-      <label for="venta-notas">Notas</label>
-      <input id="venta-notas" placeholder="Opcional">
+      <details class="opciones" id="opciones-venta">
+        <summary>Descuento, notas o pago pendiente</summary>
+        <label for="venta-descuento">Descuento (S/)</label>
+        <input id="venta-descuento" type="number" inputmode="decimal" min="0" value="0">
+        <label for="venta-estado">Estado</label>
+        <select id="venta-estado">
+          <option value="pagada">Pagada</option>
+          <option value="pendiente">Pendiente de pago</option>
+          <option value="entregada">Pagada y entregada</option>
+        </select>
+        <label for="venta-notas">Notas</label>
+        <input id="venta-notas" placeholder="Opcional">
+      </details>
       <div class="total"><span>Total</span><span id="venta-total">S/ 0.00</span></div>
+      <p class="falta oculto" id="falta-precio"></p>
     </div>
 
     <button class="boton" id="btn-guardar-venta" disabled>Guardar venta</button>
@@ -241,6 +254,11 @@
 
   <!-- ============ NUEVA PIEZA (paso a paso) ============ -->
   <section id="vista-pieza" class="oculto">
+    <div class="selector" id="selector-pieza">
+      <button type="button" class="activo" data-sub="nueva">➕ Nueva pieza</button>
+      <button type="button" data-sub="mis">👗 Mis piezas</button>
+    </div>
+    <div id="sub-nueva">
     <!-- Confirmación después de guardar -->
     <div id="pieza-hecha" class="tarjeta oculto" style="text-align:center">
       <div style="font-size:44px">✅</div>
@@ -325,9 +343,11 @@
 
       <button type="button" class="boton" id="btn-guardar-pieza" disabled>Elige qué tejiste (paso 1)</button>
     </div>
+    </div>
 
-    <div class="tarjeta" style="margin-top:22px">
-      <h2>Piezas sin terminar o apartadas</h2>
+    <div id="sub-mis" class="oculto">
+    <div class="tarjeta">
+      <h2>Sin terminar o apartadas</h2>
       <ul class="lista" id="lista-pendientes" style="max-height:none"></ul>
     </div>
 
@@ -337,6 +357,7 @@
       <input id="buscar-mis-piezas" type="search" placeholder="Buscar… (ej. falda, azul)" style="margin-top:10px">
       <ul class="lista" id="lista-mis-piezas" style="max-height:none"></ul>
       <input type="file" accept="image/*" id="foto-existente" hidden>
+    </div>
     </div>
   </section>
 
@@ -361,6 +382,8 @@
     <div class="tarjeta">
       <h2>Gastos de hoy</h2>
       <ul class="lista" id="gastos-lista" style="max-height:none"></ul>
+      <button type="button" class="boton secundario" id="btn-abrir-gasto" style="margin-top:8px">➕ Anotar un gasto</button>
+      <div id="form-gasto" class="oculto">
       <label>¿En qué gastaste?</label>
       <div class="chips" id="chips-gasto">
         <button type="button" class="chip" data-valor="Movilidad">🚕 Movilidad</button>
@@ -377,6 +400,7 @@
       <p class="ayuda">El costo del puesto no va aquí: ya se anota al crear la feria.</p>
       <div style="height:12px"></div>
       <button type="button" class="boton" id="btn-guardar-gasto" disabled>Guardar gasto</button>
+      </div>
     </div>
   </section>
 </main>
@@ -479,6 +503,7 @@ $('form-login').addEventListener('submit', async (e) => {
     password: $('login-clave').value,
   });
   if (error) return aviso(mensajeError(error), 'error');
+  $('aviso').className = '';
   mostrarSegunSesion();
 });
 
@@ -505,7 +530,7 @@ $('menu').addEventListener('click', (e) => {
 // Cargar datos desde la base
 // ---------------------------------------------------------------------
 async function cargarTodo() {
-  $('venta-fecha').value = hoy();
+  $('venta-fecha').value = hoy(); mostrarFecha();
   await Promise.all([cargarFerias(), cargarPiezas(), cargarClientes(), cargarModelos(), cargarPendientes()]);
   aplicarModoFeria();
 }
@@ -583,7 +608,16 @@ $('btn-salir-feria').addEventListener('click', () => {
   aplicarModoFeria();
   window.scrollTo(0, 0);
 });
-$('venta-fecha').addEventListener('change', actualizarBotonFijar);
+function mostrarFecha() {
+  const f = $('venta-fecha').value;
+  $('texto-fecha').textContent = !f || f === hoy() ? 'Hoy' :
+    new Date(f + 'T12:00').toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+$('venta-fecha').addEventListener('change', () => { mostrarFecha(); actualizarBotonFijar(); });
+$('btn-cambiar-fecha').addEventListener('click', () => {
+  $('venta-fecha').classList.toggle('oculto');
+  if (!$('venta-fecha').classList.contains('oculto')) $('venta-fecha').focus();
+});
 
 async function cargarPiezas() {
   // Dos consultas a la vez: piezas únicas disponibles y productos por cantidad con stock.
@@ -625,6 +659,8 @@ async function cargarModelos() {
 // ---------------------------------------------------------------------
 function mostrarResultadosPiezas() {
   const q = $('buscar-pieza').value.trim().toLowerCase();
+  $('ayuda-buscar').classList.toggle('oculto', !!q);
+  if (!q) { $('resultados-piezas').innerHTML = ''; return; }
   const enCarrito = new Set(carrito.map((p) => p.clave));
   const lista = piezasDisponibles
     .filter((p) => !enCarrito.has(p.clave))
@@ -634,7 +670,7 @@ function mostrarResultadosPiezas() {
     ? lista.map((p) => `
         <li>
           <div class="info">${miniatura(p)}<div><div>${esc(p.modelo)} ${p.codigo ? '· ' + esc(p.codigo) : ''}</div>
-               <div class="sub">${esc(p.descripcion || '')}${p.estado === 'reservada' ? ' · reservada' : ''} · ${soles(p.precio)}</div></div></div>
+               <div class="sub">${esc(p.descripcion || '')}${p.estado === 'reservada' ? ' · reservada' : ''} · ${p.precio != null ? soles(p.precio) : 'sin precio'}</div></div></div>
           <button type="button" class="agregar" data-clave="${p.clave}">Agregar</button>
         </li>`).join('')
     : '<li class="vacio">No hay productos que coincidan.</li>';
@@ -645,7 +681,7 @@ $('resultados-piezas').addEventListener('click', (e) => {
   const b = e.target.closest('.agregar');
   if (!b) return;
   const p = piezasDisponibles.find((x) => x.clave === b.dataset.clave);
-  carrito.push({ ...p, precio: Number(p.precio || 0), cantidad: 1 });
+  carrito.push({ ...p, precio: p.precio != null ? Number(p.precio) : null, cantidad: 1 });
   $('buscar-pieza').value = '';
   mostrarCarrito();
   mostrarResultadosPiezas();
@@ -657,9 +693,9 @@ function mostrarCarrito() {
     <li>
       <div><div>${esc(p.modelo)}</div><div class="sub">${esc(p.codigo || '')} ${esc(p.descripcion || '')}</div></div>
       ${p.tipo === 'modelo'
-        ? `<input class="cant" type="number" inputmode="numeric" min="1" max="${p.stock}" value="${p.cantidad}" data-i="${i}" aria-label="Cantidad">`
+        ? `<label class="campo-mini">Cantidad<input class="cant" type="number" inputmode="numeric" min="1" max="${p.stock}" value="${p.cantidad}" data-i="${i}"></label>`
         : ''}
-      <input class="precio" type="number" inputmode="decimal" min="0" value="${p.precio}" data-i="${i}" aria-label="Precio por unidad">
+      <label class="campo-mini">${p.tipo === 'modelo' ? 'S/ c/u' : 'Precio S/'}<input class="precio" type="number" inputmode="decimal" min="0" value="${p.precio ?? ''}" placeholder="¿?" data-i="${i}"></label>
       <button type="button" class="quitar" data-i="${i}" aria-label="Quitar">×</button>
     </li>`).join('');
   calcularTotal();
@@ -667,7 +703,7 @@ function mostrarCarrito() {
 
 $('carrito').addEventListener('input', (e) => {
   if (e.target.classList.contains('precio')) {
-    carrito[e.target.dataset.i].precio = Number(e.target.value || 0);
+    carrito[e.target.dataset.i].precio = e.target.value === '' ? null : Number(e.target.value);
     calcularTotal();
   }
   if (e.target.classList.contains('cant')) {
@@ -685,7 +721,7 @@ $('carrito').addEventListener('click', (e) => {
 });
 
 function calcularTotal() {
-  const subtotal = carrito.reduce((s, p) => s + p.precio * p.cantidad, 0);
+  const subtotal = carrito.reduce((s, p) => s + (p.precio || 0) * p.cantidad, 0);
   const total = Math.max(subtotal - Number($('venta-descuento').value || 0), 0);
   $('venta-total').textContent = soles(total);
   validar();
@@ -750,8 +786,15 @@ $('sel-feria').addEventListener('change', () => {
 // ---------------------------------------------------------------------
 function validar() {
   const canal = canalActual();
-  const ok = canal && carrito.length > 0 && (canal !== 'feria' || $('sel-feria').value);
+  // No se puede guardar una pieza sin precio (antes se guardaba a S/ 0 sin avisar).
+  const sinPrecio = carrito.filter((p) => p.precio == null);
+  $('falta-precio').classList.toggle('oculto', !sinPrecio.length);
+  $('falta-precio').textContent = sinPrecio.length ? 'Escribe el precio de: ' + sinPrecio.map((p) => p.codigo || p.modelo).join(', ') : '';
+  const ok = canal && carrito.length > 0 && !sinPrecio.length && (canal !== 'feria' || $('sel-feria').value);
   $('btn-guardar-venta').disabled = !ok;
+  const btn = $('btn-guardar-venta');
+  btn.textContent = !canal ? 'Elige dónde se vendió' : !carrito.length ? 'Agrega lo que vendiste'
+    : canal === 'feria' && !$('sel-feria').value ? 'Elige la feria' : sinPrecio.length ? 'Falta un precio' : 'Guardar venta';
 }
 
 $('btn-guardar-venta').addEventListener('click', async () => {
@@ -775,7 +818,6 @@ $('btn-guardar-venta').addEventListener('click', async () => {
     p_estado: $('venta-estado').value,
     p_notas: $('venta-notas').value.trim() || null,
   });
-  boton.textContent = 'Guardar venta';
   if (error) { aviso(mensajeError(error), 'error'); validar(); return; }
 
   aviso('✓ Venta guardada');
@@ -785,6 +827,9 @@ $('btn-guardar-venta').addEventListener('click', async () => {
   $('form-cliente').classList.add('oculto');
   $('cliente-nombre').value = ''; $('cliente-contacto').value = '';
   $('venta-descuento').value = 0; $('venta-notas').value = ''; $('venta-estado').value = 'pagada';
+  $('opciones-venta').open = false;
+  if (!modoFeria()) { $('venta-fecha').value = hoy(); mostrarFecha(); $('venta-fecha').classList.add('oculto'); }
+  $('buscar-pieza').value = '';
   mostrarCarrito();
   await Promise.all([cargarPiezas(), cargarClientes()]);
   window.scrollTo(0, 0);
@@ -938,6 +983,15 @@ $('btn-otra-pieza').addEventListener('click', () => {
   $('pieza-hecha').classList.add('oculto');
   $('pieza-pasos').classList.remove('oculto');
 });
+
+// Dos partes en la pestaña Pieza: registrar una nueva o ver las que ya tiene
+function irASubPieza(sub) {
+  $('sub-nueva').classList.toggle('oculto', sub !== 'nueva');
+  $('sub-mis').classList.toggle('oculto', sub !== 'mis');
+  $('selector-pieza').querySelectorAll('button').forEach((b) => b.classList.toggle('activo', b.dataset.sub === sub));
+  window.scrollTo(0, 0);
+}
+$('selector-pieza').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) irASubPieza(b.dataset.sub); });
 
 // Piezas sin terminar o apartadas: cambiar de estado con un toque
 async function cargarPendientes() {
@@ -1121,6 +1175,10 @@ function validarGasto() {
   $('btn-guardar-gasto').disabled = !ok;
 }
 $('gasto-monto').addEventListener('input', validarGasto);
+$('btn-abrir-gasto').addEventListener('click', () => {
+  $('form-gasto').classList.remove('oculto');
+  $('btn-abrir-gasto').classList.add('oculto');
+});
 $('gasto-otro').addEventListener('input', validarGasto);
 $('btn-guardar-gasto').addEventListener('click', async () => {
   const c = gastoActual();
@@ -1137,6 +1195,8 @@ $('btn-guardar-gasto').addEventListener('click', async () => {
   $('gasto-monto').value = ''; $('gasto-otro').value = '';
   $('gasto-otro').classList.add('oculto');
   document.querySelectorAll('#chips-gasto .chip').forEach((x) => x.classList.remove('activo'));
+  $('form-gasto').classList.add('oculto');
+  $('btn-abrir-gasto').classList.remove('oculto');
   validarGasto();
   cargarHoy();
 });
