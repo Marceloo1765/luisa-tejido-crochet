@@ -156,6 +156,8 @@
       <button type="button" class="link" id="btn-salir-feria">Cambiar o terminar la feria</button>
     </div>
 
+    <button type="button" class="boton secundario" id="btn-invitar-feria" style="margin-bottom:14px;font-size:18px">🎪 ¿Hoy vendes en una feria? Toca aquí</button>
+
     <div class="tarjeta" id="tarjeta-donde">
       <h2>¿Dónde se vendió?</h2>
       <div class="chips" id="chips-canal">
@@ -169,6 +171,7 @@
 
       <div id="bloque-feria" class="oculto">
         <label for="sel-feria">Feria</label>
+        <p class="ayuda oculto" id="ayuda-invitar">Elige la feria de hoy, o toca "+ Es una feria nueva" si todavía no está.</p>
         <select id="sel-feria"></select>
         <button type="button" class="boton secundario oculto" id="btn-fijar-feria" style="margin-top:10px">📌 Hoy estoy todo el día en esta feria</button>
         <button type="button" class="link" id="btn-nueva-feria">+ Es una feria nueva</button>
@@ -538,6 +541,8 @@ function aplicarModoFeria() {
   if (m && !ferias.some((f) => f.id === m.id)) { localStorage.removeItem(CLAVE_FERIA); m = null; }
   $('banner-feria').classList.toggle('oculto', !m);
   $('tarjeta-donde').classList.toggle('oculto', !!m);
+  $('btn-invitar-feria').classList.toggle('oculto', !!m);
+  if (m) { queriendoFijar = false; $('ayuda-invitar').classList.add('oculto'); }
   if (m) {
     document.querySelectorAll('#chips-canal .chip').forEach((c) => c.classList.toggle('activo', c.dataset.valor === 'feria'));
     $('bloque-feria').classList.remove('oculto');
@@ -551,13 +556,28 @@ function actualizarBotonFijar() {
   const visible = canalActual() === 'feria' && $('sel-feria').value && $('venta-fecha').value === hoy() && !modoFeria();
   $('btn-fijar-feria').classList.toggle('oculto', !visible);
 }
-$('btn-fijar-feria').addEventListener('click', () => {
+// Botón grande de arriba: elige "Feria" y, si ya hay feria de hoy, la fija de una vez.
+let queriendoFijar = false;
+$('btn-invitar-feria').addEventListener('click', () => {
+  document.querySelectorAll('#chips-canal .chip').forEach((c) => c.classList.toggle('activo', c.dataset.valor === 'feria'));
+  $('bloque-feria').classList.remove('oculto');
+  $('venta-fecha').value = hoy();
+  if ($('sel-feria').value && ferias.find((f) => f.id === Number($('sel-feria').value))?.fecha === hoy()) return fijarFeria();
+  queriendoFijar = true;
+  $('ayuda-invitar').classList.remove('oculto');
+  $('sel-feria').value = '';
+  $('tarjeta-donde').scrollIntoView({ behavior: 'smooth' });
+  validar(); actualizarBotonFijar();
+});
+$('btn-fijar-feria').addEventListener('click', fijarFeria);
+function fijarFeria() {
   const f = ferias.find((x) => x.id === Number($('sel-feria').value));
   if (!f) return;
   localStorage.setItem(CLAVE_FERIA, JSON.stringify({ fecha: hoy(), id: f.id, nombre: f.nombre }));
   aplicarModoFeria();
+  window.scrollTo(0, 0);
   aviso('✓ Todas las ventas de hoy irán a ' + f.nombre);
-});
+}
 $('btn-salir-feria').addEventListener('click', () => {
   localStorage.removeItem(CLAVE_FERIA);
   aplicarModoFeria();
@@ -716,10 +736,14 @@ $('btn-guardar-feria').addEventListener('click', async () => {
   $('form-feria').classList.add('oculto');
   $('feria-nombre').value = ''; $('feria-lugar').value = ''; $('feria-costo').value = 0;
   await cargarFerias(data.id);
+  if (queriendoFijar) return fijarFeria();
   aviso('Feria guardada');
   validar();
 });
-$('sel-feria').addEventListener('change', () => { validar(); actualizarBotonFijar(); });
+$('sel-feria').addEventListener('change', () => {
+  if (queriendoFijar && $('sel-feria').value) return fijarFeria();
+  validar(); actualizarBotonFijar();
+});
 
 // ---------------------------------------------------------------------
 // Guardar la venta: llama a la función registrar_venta de la base
