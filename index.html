@@ -108,6 +108,21 @@
   .resumen div { background: var(--acento-claro); border-radius: 12px; padding: 12px; }
   .resumen b { display: block; font-size: 24px; }
   .resumen span { font-size: 14px; color: var(--suave); }
+  .resumen .gasto { background: #eef6f9; }
+  /* Fotos */
+  .mini { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; flex: none; background: var(--acento-claro); }
+  .mini.sin-foto { display: inline-flex; align-items: center; justify-content: center; font-size: 22px; }
+  .lista li .info { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+  .lista li .acciones { display: flex; gap: 6px; flex: none; }
+  .btn-foto { display: block; text-align: center; color: var(--acento); margin: 0; cursor: pointer; }
+  .foto-vista { display: block; width: 100%; max-height: 320px; object-fit: contain; border-radius: 12px; margin-top: 10px; background: #f3f3f3; }
+  .boton.whatsapp { background: #1f7a4d; margin-top: 10px; }
+  /* Modo feria */
+  .banner-feria { background: var(--acento-claro); border-color: var(--acento); font-size: 18px; }
+  .banner-feria .link { padding: 4px 0 0; }
+  /* Botón de dos toques (anular, borrar) */
+  .peligro { border: 0; background: #fdecea; color: var(--error); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; font-weight: 600; }
+  .peligro.confirmar { background: var(--error); color: #fff; }
 </style>
 </head>
 <body>
@@ -135,7 +150,13 @@
 
   <!-- ============ NUEVA VENTA ============ -->
   <section id="vista-venta" class="oculto">
-    <div class="tarjeta">
+    <!-- Modo feria: se elige la feria una vez y todas las ventas del día van ahí -->
+    <div id="banner-feria" class="tarjeta banner-feria oculto">
+      <div>🎪 Hoy estás en <b id="banner-feria-nombre"></b></div>
+      <button type="button" class="link" id="btn-salir-feria">Cambiar o terminar la feria</button>
+    </div>
+
+    <div class="tarjeta" id="tarjeta-donde">
       <h2>¿Dónde se vendió?</h2>
       <div class="chips" id="chips-canal">
         <button type="button" class="chip" data-valor="feria">Feria</button>
@@ -149,6 +170,7 @@
       <div id="bloque-feria" class="oculto">
         <label for="sel-feria">Feria</label>
         <select id="sel-feria"></select>
+        <button type="button" class="boton secundario oculto" id="btn-fijar-feria" style="margin-top:10px">📌 Hoy estoy todo el día en esta feria</button>
         <button type="button" class="link" id="btn-nueva-feria">+ Es una feria nueva</button>
         <div id="form-feria" class="oculto">
           <label for="feria-nombre">Nombre de la feria</label>
@@ -221,7 +243,9 @@
       <div style="font-size:44px">✅</div>
       <p style="font-size:22px;font-weight:700;margin:4px 0">¡Pieza guardada!</p>
       <p id="pieza-hecha-texto" style="font-size:18px;margin:6px 0 18px"></p>
+      <img id="pieza-hecha-foto" class="foto-vista oculto" alt="" style="margin-bottom:14px">
       <button type="button" class="boton" id="btn-otra-pieza">Registrar otra pieza</button>
+      <button type="button" class="boton whatsapp" id="btn-compartir-hecha">📤 Compartir por WhatsApp</button>
     </div>
 
     <div id="pieza-pasos">
@@ -277,6 +301,13 @@
         <p class="ayuda" id="ayuda-precio"></p>
       </div>
 
+      <div class="tarjeta">
+        <h2><span class="paso">5</span> Foto (opcional)</h2>
+        <label class="boton secundario btn-foto">📷 Tomar o elegir foto
+          <input type="file" accept="image/*" id="pieza-foto" hidden></label>
+        <img id="pieza-foto-vista" class="foto-vista oculto" alt="Foto de la pieza">
+      </div>
+
       <details class="tarjeta" id="mas-detalles">
         <summary>➕ Más detalles (opcional)</summary>
         <label for="pieza-hilo">Hilo</label>
@@ -296,17 +327,53 @@
       <h2>Piezas sin terminar o apartadas</h2>
       <ul class="lista" id="lista-pendientes" style="max-height:none"></ul>
     </div>
+
+    <div class="tarjeta">
+      <h2>Mis piezas para vender</h2>
+      <p class="ayuda">📷 pone o cambia la foto. 📤 la manda por WhatsApp.</p>
+      <input id="buscar-mis-piezas" type="search" placeholder="Buscar… (ej. falda, azul)" style="margin-top:10px">
+      <ul class="lista" id="lista-mis-piezas" style="max-height:none"></ul>
+      <input type="file" accept="image/*" id="foto-existente" hidden>
+    </div>
   </section>
 
   <!-- ============ RESUMEN DE HOY ============ -->
   <section id="vista-hoy" class="oculto">
     <div class="tarjeta">
-      <h2>Ventas de hoy</h2>
+      <h2>Resumen de hoy</h2>
       <div class="resumen">
         <div><b id="hoy-total">S/ 0</b><span>vendido</span></div>
         <div><b id="hoy-cantidad">0</b><span>ventas</span></div>
+        <div class="gasto"><b id="hoy-gastos">S/ 0</b><span>gastado</span></div>
+        <div class="gasto"><b id="hoy-queda">S/ 0</b><span>te queda</span></div>
       </div>
+    </div>
+
+    <div class="tarjeta">
+      <h2>Ventas de hoy</h2>
       <ul class="lista" id="hoy-lista" style="max-height:none"></ul>
+      <p class="ayuda">¿Te equivocaste? Anula la venta y regístrala otra vez. Las piezas vuelven solas a "disponible".</p>
+    </div>
+
+    <div class="tarjeta">
+      <h2>Gastos de hoy</h2>
+      <ul class="lista" id="gastos-lista" style="max-height:none"></ul>
+      <label>¿En qué gastaste?</label>
+      <div class="chips" id="chips-gasto">
+        <button type="button" class="chip" data-valor="Movilidad">🚕 Movilidad</button>
+        <button type="button" class="chip" data-valor="Comida">🍽 Comida</button>
+        <button type="button" class="chip" data-valor="Bolsas y empaque">🛍 Bolsas y empaque</button>
+        <button type="button" class="chip" data-valor="Materiales">🧶 Materiales</button>
+        <button type="button" class="chip" data-valor="Otro">Otro</button>
+      </div>
+      <input id="gasto-otro" class="oculto" placeholder="¿Qué fue?" style="margin-top:10px">
+      <label for="gasto-monto">¿Cuánto?</label>
+      <div class="precio-grande"><span>S/</span><input id="gasto-monto" type="number" inputmode="decimal" min="0" placeholder="0"></div>
+      <label for="gasto-feria">¿Fue para una feria? (opcional)</label>
+      <select id="gasto-feria"></select>
+      <p class="ayuda">El costo del puesto no va aquí: ya se anota al crear la feria.</p>
+      <div style="height:12px"></div>
+      <button type="button" class="boton" id="btn-guardar-gasto" disabled>Guardar gasto</button>
     </div>
   </section>
 </main>
@@ -380,7 +447,7 @@ let clienteElegida = null;    // { id, nombre }
 
 const canalActual = chips('chips-canal', (canal) => {
   $('bloque-feria').classList.toggle('oculto', canal !== 'feria');
-  validar();
+  validar(); actualizarBotonFijar();
 });
 const pagoActual = chips('chips-pago');
 
@@ -398,6 +465,7 @@ async function mostrarSegunSesion() {
     await cargarTodo();
   } else {
     ['venta', 'pieza', 'hoy'].forEach((v) => $('vista-' + v).classList.add('oculto'));
+    $('banner-feria').classList.add('oculto');
   }
 }
 
@@ -436,23 +504,71 @@ $('menu').addEventListener('click', (e) => {
 async function cargarTodo() {
   $('venta-fecha').value = hoy();
   await Promise.all([cargarFerias(), cargarPiezas(), cargarClientes(), cargarModelos(), cargarPendientes()]);
+  aplicarModoFeria();
 }
 
+let ferias = [];
 async function cargarFerias(elegirId) {
   const { data, error } = await db.from('ferias').select('id, nombre, lugar, fecha').order('fecha', { ascending: false }).limit(30);
   if (error) return aviso(mensajeError(error), 'error');
+  ferias = data;
+  const opciones = data.map((f) => `<option value="${f.id}">${esc(f.fecha)} · ${esc(f.nombre)}${f.lugar ? ' (' + esc(f.lugar) + ')' : ''}</option>`).join('');
   const sel = $('sel-feria');
-  sel.innerHTML = '<option value="">— Elige la feria —</option>' +
-    data.map((f) => `<option value="${f.id}">${esc(f.fecha)} · ${esc(f.nombre)}${f.lugar ? ' (' + esc(f.lugar) + ')' : ''}</option>`).join('');
+  sel.innerHTML = '<option value="">— Elige la feria —</option>' + opciones;
+  $('gasto-feria').innerHTML = '<option value="">No, fue otro gasto</option>' + opciones;
   // Si hay una feria con la fecha de hoy, se elige sola.
   const deHoy = data.find((f) => f.fecha === hoy());
   sel.value = elegirId || (deHoy ? deHoy.id : '');
+  actualizarBotonFijar();
 }
+
+// ---------------------------------------------------------------------
+// Modo feria: se guarda EN EL CELULAR (localStorage) qué feria es hoy.
+// Al día siguiente se apaga solo, porque guardamos también la fecha.
+// ---------------------------------------------------------------------
+const CLAVE_FERIA = 'luisa.modoFeria';
+function modoFeria() {
+  try {
+    const m = JSON.parse(localStorage.getItem(CLAVE_FERIA));
+    return m && m.fecha === hoy() ? m : null;
+  } catch { return null; }
+}
+function aplicarModoFeria() {
+  let m = modoFeria();
+  if (m && !ferias.some((f) => f.id === m.id)) { localStorage.removeItem(CLAVE_FERIA); m = null; }
+  $('banner-feria').classList.toggle('oculto', !m);
+  $('tarjeta-donde').classList.toggle('oculto', !!m);
+  if (m) {
+    document.querySelectorAll('#chips-canal .chip').forEach((c) => c.classList.toggle('activo', c.dataset.valor === 'feria'));
+    $('bloque-feria').classList.remove('oculto');
+    $('sel-feria').value = m.id;
+    $('venta-fecha').value = hoy();
+    $('banner-feria-nombre').textContent = m.nombre;
+  }
+  actualizarBotonFijar(); validar();
+}
+function actualizarBotonFijar() {
+  const visible = canalActual() === 'feria' && $('sel-feria').value && $('venta-fecha').value === hoy() && !modoFeria();
+  $('btn-fijar-feria').classList.toggle('oculto', !visible);
+}
+$('btn-fijar-feria').addEventListener('click', () => {
+  const f = ferias.find((x) => x.id === Number($('sel-feria').value));
+  if (!f) return;
+  localStorage.setItem(CLAVE_FERIA, JSON.stringify({ fecha: hoy(), id: f.id, nombre: f.nombre }));
+  aplicarModoFeria();
+  aviso('✓ Todas las ventas de hoy irán a ' + f.nombre);
+});
+$('btn-salir-feria').addEventListener('click', () => {
+  localStorage.removeItem(CLAVE_FERIA);
+  aplicarModoFeria();
+  window.scrollTo(0, 0);
+});
+$('venta-fecha').addEventListener('change', actualizarBotonFijar);
 
 async function cargarPiezas() {
   // Dos consultas a la vez: piezas únicas disponibles y productos por cantidad con stock.
   const [piezas, porCantidad] = await Promise.all([
-    db.from('piezas').select('id, codigo, descripcion, precio, estado, modelos(nombre)')
+    db.from('piezas').select('id, codigo, descripcion, precio, estado, foto_url, modelos(nombre)')
       .in('estado', ['disponible', 'reservada']).order('codigo'),
     db.from('modelos').select('id, nombre, precio_sugerido, stock')
       .eq('tipo_inventario', 'por_cantidad').gt('stock', 0).order('nombre'),
@@ -461,11 +577,12 @@ async function cargarPiezas() {
   if (error) return aviso(mensajeError(error), 'error');
   piezasDisponibles = [
     ...piezas.data.map((p) => ({ clave: 'p' + p.id, tipo: 'pieza', id: p.id, codigo: p.codigo, descripcion: p.descripcion,
-                                  precio: p.precio, estado: p.estado, modelo: p.modelos?.nombre || '' })),
+                                  precio: p.precio, estado: p.estado, foto_url: p.foto_url, modelo: p.modelos?.nombre || '' })),
     ...porCantidad.data.map((m) => ({ clave: 'm' + m.id, tipo: 'modelo', id: m.id, codigo: '', descripcion: 'Quedan ' + m.stock,
                                       precio: m.precio_sugerido, stock: m.stock, modelo: m.nombre })),
   ];
   mostrarResultadosPiezas();
+  mostrarMisPiezas();
 }
 
 async function cargarClientes() {
@@ -496,8 +613,8 @@ function mostrarResultadosPiezas() {
   $('resultados-piezas').innerHTML = lista.length
     ? lista.map((p) => `
         <li>
-          <div><div>${esc(p.modelo)} ${p.codigo ? '· ' + esc(p.codigo) : ''}</div>
-               <div class="sub">${esc(p.descripcion || '')}${p.estado === 'reservada' ? ' · reservada' : ''} · ${soles(p.precio)}</div></div>
+          <div class="info">${miniatura(p)}<div><div>${esc(p.modelo)} ${p.codigo ? '· ' + esc(p.codigo) : ''}</div>
+               <div class="sub">${esc(p.descripcion || '')}${p.estado === 'reservada' ? ' · reservada' : ''} · ${soles(p.precio)}</div></div></div>
           <button type="button" class="agregar" data-clave="${p.clave}">Agregar</button>
         </li>`).join('')
     : '<li class="vacio">No hay productos que coincidan.</li>';
@@ -602,7 +719,7 @@ $('btn-guardar-feria').addEventListener('click', async () => {
   aviso('Feria guardada');
   validar();
 });
-$('sel-feria').addEventListener('change', validar);
+$('sel-feria').addEventListener('change', () => { validar(); actualizarBotonFijar(); });
 
 // ---------------------------------------------------------------------
 // Guardar la venta: llama a la función registrar_venta de la base
@@ -753,12 +870,22 @@ $('btn-guardar-pieza').addEventListener('click', async () => {
     estado: estadoPieza,
     fecha_terminada: estadoPieza === 'en_proceso' ? null : hoy(),
   };
-  const { data: guardada, error } = await db.from('piezas').insert(pieza).select('codigo').single();
+  const { data: guardada, error } = await db.from('piezas').insert(pieza).select('id, codigo').single();
   if (error) {
     actualizarBotonGuardar();
     return aviso(mensajeError(error), 'error');
   }
   pieza.codigo = guardada?.codigo;
+  // La foto se sube DESPUÉS de guardar, porque su nombre usa el id de la pieza.
+  const archivo = $('pieza-foto').files[0];
+  if (archivo) {
+    btn.textContent = 'Subiendo foto…';
+    try { pieza.foto_url = await subirFoto(guardada.id, archivo); }
+    catch (e) { aviso('La pieza se guardó, pero la foto no subió. Ponla desde "Mis piezas para vender".', 'error'); }
+  }
+  ultimaPieza = { ...pieza, id: guardada?.id, tipo: 'pieza', modelo: modeloElegido.nombre };
+  $('pieza-hecha-foto').classList.toggle('oculto', !pieza.foto_url);
+  if (pieza.foto_url) $('pieza-hecha-foto').src = pieza.foto_url;
   // Pantalla de confirmación
   const estados = { disponible: 'lista para vender', en_proceso: 'en proceso', reservada: 'apartada' };
   $('pieza-hecha-texto').innerHTML = `<b>${esc(pieza.codigo || '')}</b> · ${esc(modeloElegido.nombre)}` +
@@ -778,6 +905,8 @@ function reiniciarPieza() {
   $('opciones-estado').querySelectorAll('.opcion').forEach((o) => o.classList.toggle('activo', o.dataset.valor === 'disponible'));
   $('ayuda-precio').textContent = '';
   $('mas-detalles').open = false;
+  $('pieza-foto').value = '';
+  $('pieza-foto-vista').classList.add('oculto');
   mostrarBotonesModelos(); actualizarBotonGuardar();
 }
 $('btn-otra-pieza').addEventListener('click', () => {
@@ -902,21 +1031,226 @@ $('btn-guardar-modelo').addEventListener('click', async () => {
 // Resumen de hoy
 // ---------------------------------------------------------------------
 async function cargarHoy() {
-  const { data, error } = await db
-    .from('ventas')
-    .select('id, canal, total, metodo_pago, clientes(nombre), detalle_venta(cantidad, modelos(nombre), piezas(codigo, modelos(nombre)))')
-    .eq('fecha', hoy())
-    .order('id', { ascending: false });
+  const [ventas, gastos] = await Promise.all([
+    db.from('ventas')
+      .select('id, canal, total, metodo_pago, clientes(nombre), detalle_venta(cantidad, modelos(nombre), piezas(codigo, modelos(nombre)))')
+      .eq('fecha', hoy()).order('id', { ascending: false }),
+    db.from('gastos').select('id, concepto, monto, ferias(nombre)').eq('fecha', hoy()).order('id', { ascending: false }),
+  ]);
+  const error = ventas.error || gastos.error;
   if (error) return aviso(mensajeError(error), 'error');
-  $('hoy-total').textContent = soles(data.reduce((s, v) => s + Number(v.total), 0));
-  $('hoy-cantidad').textContent = data.length;
-  $('hoy-lista').innerHTML = data.length
-    ? data.map((v) => `
-        <li><div><div>${esc(v.detalle_venta.map((d) => d.piezas ? d.piezas.modelos?.nombre : (d.cantidad > 1 ? d.cantidad + ' × ' : '') + d.modelos?.nombre).join(', '))}</div>
-        <div class="sub">${esc(v.canal)} · ${esc(v.metodo_pago || '')}${v.clientes ? ' · ' + esc(v.clientes.nombre) : ''}</div></div>
-        <b>${soles(v.total)}</b></li>`).join('')
+  const vendido = ventas.data.reduce((s, v) => s + Number(v.total), 0);
+  const gastado = gastos.data.reduce((s, g) => s + Number(g.monto), 0);
+  $('hoy-total').textContent = soles(vendido);
+  $('hoy-cantidad').textContent = ventas.data.length;
+  $('hoy-gastos').textContent = soles(gastado);
+  $('hoy-queda').textContent = soles(vendido - gastado);
+  $('hoy-lista').innerHTML = ventas.data.length
+    ? ventas.data.map((v) => `
+        <li><div><div>${esc(v.detalle_venta.map((d) => d.piezas ? d.piezas.modelos?.nombre + ' ' + (d.piezas.codigo || '') : (d.cantidad > 1 ? d.cantidad + ' × ' : '') + d.modelos?.nombre).join(', '))}</div>
+        <div class="sub">${esc(v.canal)} · ${esc(v.metodo_pago || '')}${v.clientes ? ' · ' + esc(v.clientes.nombre) : ''}</div>
+        <b>${soles(v.total)}</b></div>
+        <button type="button" class="peligro" data-id="${v.id}" data-texto="Anular">Anular</button></li>`).join('')
     : '<li class="vacio">Aún no hay ventas hoy.</li>';
+  $('gastos-lista').innerHTML = gastos.data.length
+    ? gastos.data.map((g) => `
+        <li><div><div>${esc(g.concepto)} · <b>${soles(g.monto)}</b></div>
+        ${g.ferias ? `<div class="sub">${esc(g.ferias.nombre)}</div>` : ''}</div>
+        <button type="button" class="peligro" data-id="${g.id}" data-texto="Borrar">Borrar</button></li>`).join('')
+    : '<li class="vacio">Sin gastos hoy.</li>';
+  // La feria del gasto: la del modo feria, si está activo
+  const m = modoFeria();
+  if (m && !$('gasto-feria').value) $('gasto-feria').value = m.id;
 }
+
+// Botón de DOS toques: el primero pregunta, el segundo hace. Evita borrar sin querer.
+function dosToques(boton) {
+  if (boton.classList.contains('confirmar')) return true;
+  boton.classList.add('confirmar');
+  boton.textContent = '¿Seguro? Toca otra vez';
+  setTimeout(() => { boton.classList.remove('confirmar'); boton.textContent = boton.dataset.texto; }, 4000);
+  return false;
+}
+
+// Anular una venta: se BORRA la venta. Sus detalles se borran en cascada
+// (ON DELETE CASCADE) y el trigger trg_estado_pieza devuelve cada pieza a
+// "disponible" y suma el stock de bisutería. Todo lo hace la base.
+$('hoy-lista').addEventListener('click', async (e) => {
+  const b = e.target.closest('.peligro');
+  if (!b || !dosToques(b)) return;
+  b.disabled = true;
+  const { error } = await db.from('ventas').delete().eq('id', Number(b.dataset.id));
+  if (error) { b.disabled = false; return aviso(mensajeError(error), 'error'); }
+  aviso('✓ Venta anulada. Las piezas volvieron a estar disponibles.');
+  cargarHoy(); cargarPiezas();
+});
+
+// Gastos
+const gastoActual = chips('chips-gasto', (c) => {
+  $('gasto-otro').classList.toggle('oculto', c !== 'Otro');
+  if (c === 'Otro') $('gasto-otro').focus();
+  validarGasto();
+});
+function validarGasto() {
+  const c = gastoActual();
+  const ok = c && Number($('gasto-monto').value) > 0 && (c !== 'Otro' || $('gasto-otro').value.trim());
+  $('btn-guardar-gasto').disabled = !ok;
+}
+$('gasto-monto').addEventListener('input', validarGasto);
+$('gasto-otro').addEventListener('input', validarGasto);
+$('btn-guardar-gasto').addEventListener('click', async () => {
+  const c = gastoActual();
+  const btn = $('btn-guardar-gasto');
+  btn.disabled = true;
+  const { error } = await db.from('gastos').insert({
+    fecha: hoy(),
+    concepto: c === 'Otro' ? $('gasto-otro').value.trim() : c,
+    monto: Number($('gasto-monto').value),
+    feria_id: $('gasto-feria').value ? Number($('gasto-feria').value) : null,
+  });
+  if (error) { validarGasto(); return aviso(mensajeError(error), 'error'); }
+  aviso('✓ Gasto guardado');
+  $('gasto-monto').value = ''; $('gasto-otro').value = '';
+  $('gasto-otro').classList.add('oculto');
+  document.querySelectorAll('#chips-gasto .chip').forEach((x) => x.classList.remove('activo'));
+  validarGasto();
+  cargarHoy();
+});
+$('gastos-lista').addEventListener('click', async (e) => {
+  const b = e.target.closest('.peligro');
+  if (!b || !dosToques(b)) return;
+  const { error } = await db.from('gastos').delete().eq('id', Number(b.dataset.id));
+  if (error) return aviso(mensajeError(error), 'error');
+  aviso('✓ Gasto borrado');
+  cargarHoy();
+});
+
+// ---------------------------------------------------------------------
+// Fotos: se achican en el celular antes de subir (una foto de celular
+// pesa 3-5 MB; achicada a 1200 px pesa ~200 KB y sube rápido).
+// ---------------------------------------------------------------------
+const BUCKET = 'fotos-piezas';
+
+function miniatura(p) {
+  return p.foto_url
+    ? `<img class="mini" src="${esc(p.foto_url)}" alt="" loading="lazy">`
+    : (p.tipo === 'pieza' ? '<span class="mini sin-foto">🧶</span>' : '<span class="mini sin-foto">💍</span>');
+}
+
+async function achicarFoto(archivo, max = 1200) {
+  const url = URL.createObjectURL(archivo);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const lienzo = document.createElement('canvas');
+    lienzo.width = Math.round(img.naturalWidth * k);
+    lienzo.height = Math.round(img.naturalHeight * k);
+    lienzo.getContext('2d').drawImage(img, 0, 0, lienzo.width, lienzo.height);
+    return await new Promise((listo) => lienzo.toBlob(listo, 'image/jpeg', 0.82));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+async function subirFoto(piezaId, archivo) {
+  const foto = await achicarFoto(archivo);
+  const ruta = `piezas/${piezaId}-${Date.now()}.jpg`;
+  const subida = await db.storage.from(BUCKET).upload(ruta, foto, { contentType: 'image/jpeg' });
+  if (subida.error) throw subida.error;
+  const url = db.storage.from(BUCKET).getPublicUrl(ruta).data.publicUrl;
+  const { error } = await db.from('piezas').update({ foto_url: url }).eq('id', piezaId);
+  if (error) throw error;
+  return url;
+}
+
+// Vista previa en el paso 5
+$('pieza-foto').addEventListener('change', () => {
+  const f = $('pieza-foto').files[0];
+  $('pieza-foto-vista').classList.toggle('oculto', !f);
+  if (f) $('pieza-foto-vista').src = URL.createObjectURL(f);
+});
+
+// Mis piezas para vender: foto y compartir
+function mostrarMisPiezas() {
+  const q = $('buscar-mis-piezas').value.trim().toLowerCase();
+  const lista = piezasDisponibles
+    .filter((p) => p.tipo === 'pieza')
+    .filter((p) => !q || [p.codigo, p.modelo, p.descripcion].join(' ').toLowerCase().includes(q))
+    .slice(0, 40);
+  $('lista-mis-piezas').innerHTML = lista.length ? lista.map((p) => `
+    <li><div class="info">${miniatura(p)}<div><div>${esc(p.modelo)} <span class="sub">${esc(p.codigo || '')}</span></div>
+      <div class="sub">${esc(p.descripcion || '')}${p.precio != null ? ' · ' + soles(p.precio) : ''}</div></div></div>
+      <div class="acciones">
+        <button type="button" class="agregar" data-accion="foto" data-id="${p.id}" aria-label="Poner foto">📷</button>
+        <button type="button" class="agregar" data-accion="compartir" data-id="${p.id}" aria-label="Compartir">📤</button>
+      </div></li>`).join('')
+    : '<li class="vacio">No hay piezas que coincidan.</li>';
+}
+$('buscar-mis-piezas').addEventListener('input', mostrarMisPiezas);
+
+let piezaParaFoto = null;
+$('lista-mis-piezas').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-accion]');
+  if (!b) return;
+  const p = piezasDisponibles.find((x) => x.tipo === 'pieza' && x.id === Number(b.dataset.id));
+  if (!p) return;
+  if (b.dataset.accion === 'foto') { piezaParaFoto = p; $('foto-existente').click(); }
+  else compartirPieza(p);
+});
+$('foto-existente').addEventListener('change', async () => {
+  const f = $('foto-existente').files[0];
+  if (!f || !piezaParaFoto) return;
+  aviso('Subiendo foto…');
+  try {
+    await subirFoto(piezaParaFoto.id, f);
+    aviso('✓ Foto guardada');
+    cargarPiezas();
+  } catch (e) { aviso(mensajeError(e), 'error'); }
+  $('foto-existente').value = '';
+});
+
+// ---------------------------------------------------------------------
+// Compartir por WhatsApp
+//   - Si el celular lo permite, comparte la FOTO + el texto (menú de compartir).
+//   - Si no, abre WhatsApp con el texto y el enlace de la foto.
+// ---------------------------------------------------------------------
+const fotosListas = new Map();   // fotos ya descargadas, para compartir al instante
+let ultimaPieza = null;
+
+function textoPieza(p) {
+  return [
+    `🧶 ${p.modelo}${p.descripcion ? ' · ' + p.descripcion : ''}`,
+    'Pieza única, tejida a mano por Luisa',
+    p.precio != null ? soles(p.precio) : '',
+    p.codigo ? 'Código: ' + p.codigo : '',
+  ].filter(Boolean).join('\n');
+}
+
+async function compartirPieza(p) {
+  const texto = textoPieza(p);
+  if (p.foto_url && navigator.canShare) {
+    try {
+      let archivo = fotosListas.get(p.foto_url);
+      if (!archivo) {
+        const blob = await (await fetch(p.foto_url)).blob();
+        archivo = new File([blob], (p.codigo || 'pieza') + '.jpg', { type: 'image/jpeg' });
+        fotosListas.set(p.foto_url, archivo);
+      }
+      if (navigator.canShare({ files: [archivo] })) {
+        await navigator.share({ files: [archivo], text: texto });
+        return;
+      }
+    } catch (e) {
+      if (e.name === 'AbortError') return;   // cerró el menú de compartir
+      // Algunos celulares piden que el toque sea "fresco": la foto ya quedó lista.
+      if (e.name === 'NotAllowedError') return aviso('Foto lista. Toca 📤 otra vez para enviarla.');
+    }
+  }
+  window.open('https://wa.me/?text=' + encodeURIComponent(texto + (p.foto_url ? '\n' + p.foto_url : '')), '_blank');
+}
+$('btn-compartir-hecha').addEventListener('click', () => ultimaPieza && compartirPieza(ultimaPieza));
 
 // Arranque
 db.auth.onAuthStateChange((evento) => { if (evento === 'SIGNED_OUT') mostrarSegunSesion(); });
